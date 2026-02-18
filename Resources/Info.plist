@@ -28,5 +28,7 @@
 	<string>NSApplication</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Puhe needs microphone access to record speech for transcription.</string>
+	<key>LSUIElement</key>
+	<true/>
 </dict>
 </plist>

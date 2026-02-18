@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 
 enum SetupPhase: Equatable {
     case notStarted
@@ -30,6 +31,8 @@ enum RecordingState: Equatable {
 
 @MainActor
 class AppState: ObservableObject {
+    static let shared = AppState()
+
     @Published var isSetupComplete: Bool = false
     @Published var setupPhase: SetupPhase = .notStarted
     @Published var downloadProgress: Double?
@@ -38,6 +41,12 @@ class AppState: ObservableObject {
     @Published var lastTranscription: TranscriptionResult?
     @Published var transcriptionHistory: [TranscriptionResult] = []
     @Published var isTranscriptionEngineReady: Bool = false
+    @Published var autoPasteEnabled: Bool = UserDefaults.standard.bool(forKey: "autoPasteEnabled") {
+        didSet { UserDefaults.standard.set(autoPasteEnabled, forKey: "autoPasteEnabled") }
+    }
+
+    private var audioRecorder = AudioRecorderService()
+    private var recordingStartTime: Date?
 
     static let appSupportURL: URL = {
         let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
@@ -65,5 +74,117 @@ class AppState: ObservableObject {
         }
 
         isSetupComplete = true
+    }
+
+    // MARK: - Transcription Engine
+
+    func startTranscriptionEngine() async {
+        TranscriptionService.shared.onProcessTerminated = { [weak self] in
+            self?.isTranscriptionEngineReady = false
+        }
+
+        do {
+            try await TranscriptionService.shared.start(
+                venvURL: venvURL,
+                modelCacheURL: modelCacheURL
+            )
+            isTranscriptionEngineReady = true
+        } catch {
+            isTranscriptionEngineReady = false
+            recordingState = .error("Failed to start engine: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: - Recording
+
+    func startRecording() {
+        guard isTranscriptionEngineReady else { return }
+        do {
+            try audioRecorder.startRecording()
+            recordingStartTime = Date()
+            recordingState = .recording
+        } catch {
+            recordingState = .error("Recording failed: \(error.localizedDescription)")
+        }
+    }
+
+    func stopRecordingAndTranscribe() {
+        guard case .recording = recordingState else { return }
+
+        let duration = recordingStartTime.map { Date().timeIntervalSince($0) } ?? 0
+        let audioURL = audioRecorder.stopRecording()
+        recordingStartTime = nil
+
+        // Ignore very short presses — the model crashes on empty audio
+        guard duration >= 0.3 else {
+            audioRecorder.cleanupTempFile()
+            recordingState = .idle
+            return
+        }
+
+        recordingState = .transcribing
+
+        Task {
+            defer { audioRecorder.cleanupTempFile() }
+
+            guard let audioURL else {
+                recordingState = .error("No audio recorded")
+                return
+            }
+
+            do {
+                let result = try await TranscriptionService.shared.transcribe(audioPath: audioURL.path)
+                lastTranscription = result
+                transcriptionHistory.insert(result, at: 0)
+                recordingState = .result(result.text)
+
+                // Copy to clipboard
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(result.text, forType: .string)
+
+                // Auto-paste if enabled
+                if autoPasteEnabled {
+                    simulatePaste()
+                }
+
+                // Auto-hide after 2 seconds
+                try? await Task.sleep(for: .seconds(2))
+                recordingState = .idle
+            } catch TranscriptionError.notReady {
+                isTranscriptionEngineReady = false
+                recordingState = .error("Engine stopped — restarting...")
+                await startTranscriptionEngine()
+                if isTranscriptionEngineReady {
+                    recordingState = .idle
+                }
+            } catch {
+                recordingState = .error("Transcription failed: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    // MARK: - Auto-Paste
+
+    private func simulatePaste() {
+        // Small delay to ensure clipboard is set and focus returns to target app
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            let source = CGEventSource(stateID: .combinedSessionState)
+            // 0x09 = 'v' key
+            let keyDown = CGEvent(keyboardEventSource: source, virtualKey: 0x09, keyDown: true)
+            let keyUp = CGEvent(keyboardEventSource: source, virtualKey: 0x09, keyDown: false)
+            keyDown?.flags = .maskCommand
+            keyUp?.flags = .maskCommand
+            keyDown?.post(tap: .cghidEventTap)
+            keyUp?.post(tap: .cghidEventTap)
+        }
+    }
+
+    var hasAccessibilityPermission: Bool {
+        AXIsProcessTrusted()
+    }
+
+    func requestAccessibilityPermission() {
+        let options = [kAXTrustedCheckOptionPrompt.takeRetainedValue(): true] as CFDictionary
+        AXIsProcessTrustedWithOptions(options)
     }
 }
