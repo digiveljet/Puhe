@@ -5,6 +5,9 @@ struct MainView: View {
     @EnvironmentObject var appState: AppState
     @State private var audioRecorder = AudioRecorderService()
     @State private var showCopiedIndicator = false
+    @State private var fnKeyMonitor: Any?
+    @State private var isFnHeld = false
+    @State private var recordingStartTime: Date?
 
     var body: some View {
         VStack(spacing: 24) {
@@ -26,6 +29,8 @@ struct MainView: View {
         .task {
             await startTranscriptionEngine()
         }
+        .onAppear { installFnKeyMonitor() }
+        .onDisappear { removeFnKeyMonitor() }
     }
 
     @ViewBuilder
@@ -33,7 +38,7 @@ struct MainView: View {
         switch appState.recordingState {
         case .idle:
             if appState.isTranscriptionEngineReady {
-                Text("Press and hold to talk")
+                Text("Press and hold to talk (or Fn key)")
                     .font(.title3)
                     .foregroundStyle(.secondary)
             } else {
@@ -63,7 +68,7 @@ struct MainView: View {
                     .font(.title3)
                     .foregroundStyle(.green)
             } else {
-                Text("Press and hold to talk")
+                Text("Press and hold to talk (or Fn key)")
                     .font(.title3)
                     .foregroundStyle(.secondary)
             }
@@ -117,10 +122,32 @@ struct MainView: View {
         }
     }
 
+    private func installFnKeyMonitor() {
+        fnKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { event in
+            let fnDown = event.modifierFlags.contains(.function)
+            if fnDown, !isFnHeld {
+                isFnHeld = true
+                startRecording()
+            } else if !fnDown, isFnHeld {
+                isFnHeld = false
+                stopRecordingAndTranscribe()
+            }
+            return event
+        }
+    }
+
+    private func removeFnKeyMonitor() {
+        if let monitor = fnKeyMonitor {
+            NSEvent.removeMonitor(monitor)
+            fnKeyMonitor = nil
+        }
+    }
+
     private func startRecording() {
         guard appState.isTranscriptionEngineReady else { return }
         do {
             try audioRecorder.startRecording()
+            recordingStartTime = Date()
             appState.recordingState = .recording
         } catch {
             appState.recordingState = .error("Recording failed: \(error.localizedDescription)")
@@ -130,7 +157,17 @@ struct MainView: View {
     private func stopRecordingAndTranscribe() {
         guard case .recording = appState.recordingState else { return }
 
+        let duration = recordingStartTime.map { Date().timeIntervalSince($0) } ?? 0
         let audioURL = audioRecorder.stopRecording()
+        recordingStartTime = nil
+
+        // Ignore very short presses — the model crashes on empty audio
+        guard duration >= 0.3 else {
+            audioRecorder.cleanupTempFile()
+            appState.recordingState = .idle
+            return
+        }
+
         appState.recordingState = .transcribing
 
         Task {
