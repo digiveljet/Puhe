@@ -45,7 +45,7 @@ class AppState: ObservableObject {
         didSet { UserDefaults.standard.set(autoPasteEnabled, forKey: "autoPasteEnabled") }
     }
 
-    private var audioRecorder = AudioRecorderService()
+    private lazy var audioRecorder = AudioRecorderService()
     private var recordingStartTime: Date?
 
     static let appSupportURL: URL = {

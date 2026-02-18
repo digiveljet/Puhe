@@ -56,8 +56,9 @@ struct MenuBarMenu: View {
     }
 }
 
+@MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
-    private var overlayPanel: RecordingOverlayPanel?
+    private lazy var overlayPanel = RecordingOverlayPanel(appState: AppState.shared)
     private var localFnMonitor: Any?
     private var globalFnMonitor: Any?
     private var isFnHeld = false
@@ -74,9 +75,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        // Create overlay panel
-        overlayPanel = RecordingOverlayPanel(appState: appState)
-
         // Install Fn key monitors
         installFnKeyMonitors()
 
@@ -90,7 +88,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Auto-open settings if setup not complete
         if !appState.isSetupComplete {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 NotificationCenter.default.post(name: .openSettings, object: nil)
             }
         }
@@ -148,9 +146,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func handleRecordingStateChange(_ state: RecordingState) {
         switch state {
         case .recording, .transcribing, .result, .error:
-            overlayPanel?.showOverlay()
+            overlayPanel.showOverlay()
         case .idle:
-            overlayPanel?.hideOverlay()
+            overlayPanel.hideOverlay()
         }
     }
 }

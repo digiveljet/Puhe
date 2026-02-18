@@ -12,7 +12,7 @@ class RecordingOverlayPanel: NSPanel {
             contentRect: .zero,
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
-            defer: false
+            defer: true
         )
 
         isFloatingPanel = true
