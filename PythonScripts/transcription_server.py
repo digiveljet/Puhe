@@ -15,32 +15,6 @@ import json
 import time
 import signal
 import gc
-import os
-import resource
-
-# Limit threads to reduce per-thread memory overhead
-os.environ.setdefault("OMP_NUM_THREADS", "2")
-os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
-
-def _patch_onnxruntime():
-    """Monkey-patch ONNX Runtime to disable memory arena and limit threads.
-    Must be called before onnx_asr imports onnxruntime."""
-    import onnxruntime as ort
-    _original_init = ort.InferenceSession.__init__
-
-    def _patched_init(self, *args, **kwargs):
-        if "sess_options" not in kwargs or kwargs["sess_options"] is None:
-            opts = ort.SessionOptions()
-        else:
-            opts = kwargs["sess_options"]
-        opts.enable_cpu_mem_arena = False
-        opts.enable_mem_pattern = False
-        opts.intra_op_num_threads = 2
-        opts.inter_op_num_threads = 1
-        kwargs["sess_options"] = opts
-        _original_init(self, *args, **kwargs)
-
-    ort.InferenceSession.__init__ = _patched_init
 
 def main():
     # Disable buffering on stdout
@@ -49,13 +23,23 @@ def main():
     # Load model
     try:
         import soundfile as sf
-        _patch_onnxruntime()
+        import onnxruntime as ort
         import onnx_asr
 
-        model = onnx_asr.load_model("nemo-parakeet-tdt-0.6b-v3", quantization="int8")
+        opts = ort.SessionOptions()
+        opts.enable_cpu_mem_arena = False
+        opts.enable_mem_pattern = False
+        opts.intra_op_num_threads = 2
+        opts.inter_op_num_threads = 1
 
-        memory_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // (1024 * 1024)
-        print(json.dumps({"status": "ready", "device": "cpu", "memory_mb": memory_mb}), flush=True)
+        model = onnx_asr.load_model(
+            "nemo-parakeet-tdt-0.6b-v3",
+            quantization="int8",
+            sess_options=opts,
+            providers=["CPUExecutionProvider"],
+        )
+
+        print(json.dumps({"status": "ready", "device": "cpu"}), flush=True)
 
     except Exception as e:
         print(json.dumps({"status": "error", "error": str(e)}), flush=True)
@@ -108,14 +92,11 @@ def main():
                 # Force garbage collection to release intermediate buffers
                 gc.collect()
 
-                memory_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // (1024 * 1024)
-
                 print(json.dumps({
                     "status": "success",
                     "text": text,
                     "audio_duration": round(audio_duration, 2),
                     "processing_time": round(processing_time, 2),
-                    "memory_mb": memory_mb
                 }), flush=True)
 
             except Exception as e:
