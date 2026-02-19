@@ -26,21 +26,29 @@ struct ContentView: View {
                 Text(appState.isTranscriptionEngineReady ? "Engine ready" : "Starting engine...")
                     .foregroundStyle(appState.isTranscriptionEngineReady ? .primary : .secondary)
                 Spacer()
+                if let mb = appState.pythonMemoryMB {
+                    Text("\(mb) MB")
+                        .font(.caption)
+                        .foregroundStyle(mb > 2048 ? .red : .secondary)
+                        .help("Transcription engine memory usage")
+                }
             }
             .font(.callout)
 
             Divider()
 
-            // Auto-paste toggle
+            // Paste behavior
             VStack(alignment: .leading, spacing: 8) {
-                Toggle(isOn: $appState.autoPasteEnabled) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Auto-paste after transcription")
-                        Text("Pastes text directly into the active app")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                Text("After transcription")
+                    .font(.headline)
+
+                Picker("", selection: $appState.autoPasteEnabled) {
+                    Text("Copy to clipboard").tag(false)
+                    Text("Auto-paste").tag(true)
                 }
+                .pickerStyle(.radioGroup)
+                .labelsHidden()
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 if appState.autoPasteEnabled && !appState.hasAccessibilityPermission {
                     HStack(spacing: 6) {

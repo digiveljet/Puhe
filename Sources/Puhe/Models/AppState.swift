@@ -44,9 +44,11 @@ class AppState: ObservableObject {
     @Published var autoPasteEnabled: Bool = UserDefaults.standard.bool(forKey: "autoPasteEnabled") {
         didSet { UserDefaults.standard.set(autoPasteEnabled, forKey: "autoPasteEnabled") }
     }
+    @Published var pythonMemoryMB: Int?
 
     private lazy var audioRecorder = AudioRecorderService()
     private var recordingStartTime: Date?
+    private var memoryPollTimer: Timer?
 
     static let appSupportURL: URL = {
         let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
@@ -81,6 +83,8 @@ class AppState: ObservableObject {
     func startTranscriptionEngine() async {
         TranscriptionService.shared.onProcessTerminated = { [weak self] in
             self?.isTranscriptionEngineReady = false
+            self?.stopMemoryPolling()
+            self?.pythonMemoryMB = nil
         }
 
         do {
@@ -89,9 +93,33 @@ class AppState: ObservableObject {
                 modelCacheURL: modelCacheURL
             )
             isTranscriptionEngineReady = true
+            startMemoryPolling()
         } catch {
             isTranscriptionEngineReady = false
             recordingState = .error("Failed to start engine: \(error.localizedDescription)")
+        }
+    }
+
+    private func startMemoryPolling() {
+        stopMemoryPolling()
+        pollMemory()
+        memoryPollTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.pollMemory()
+            }
+        }
+    }
+
+    private func stopMemoryPolling() {
+        memoryPollTimer?.invalidate()
+        memoryPollTimer = nil
+    }
+
+    private func pollMemory() {
+        if let bytes = TranscriptionService.shared.pythonMemoryBytes() {
+            pythonMemoryMB = Int(bytes / (1024 * 1024))
+        } else {
+            pythonMemoryMB = nil
         }
     }
 

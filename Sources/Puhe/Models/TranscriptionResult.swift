@@ -41,6 +41,7 @@ struct TranscriptionResponse: Codable {
     let text: String?
     let audioDuration: Double?
     let processingTime: Double?
+    let memoryMb: Int?
     let error: String?
 
     enum CodingKeys: String, CodingKey {
@@ -48,6 +49,7 @@ struct TranscriptionResponse: Codable {
         case text
         case audioDuration = "audio_duration"
         case processingTime = "processing_time"
+        case memoryMb = "memory_mb"
         case error
     }
 }

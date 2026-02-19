@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 
 @MainActor
 class TranscriptionService {
@@ -153,6 +154,16 @@ class TranscriptionService {
         stdoutPipe = nil
         isReady = false
         pendingContinuation = nil
+    }
+
+    /// Returns the Python process resident memory in bytes, or nil if not running
+    func pythonMemoryBytes() -> UInt64? {
+        guard let process, process.isRunning else { return nil }
+        var info = proc_taskinfo()
+        let size = Int32(MemoryLayout<proc_taskinfo>.size)
+        let result = proc_pidinfo(process.processIdentifier, PROC_PIDTASKINFO, 0, &info, size)
+        guard result == size else { return nil }
+        return info.pti_resident_size
     }
 
     private func sendRequest(_ request: TranscriptionRequest) async throws -> TranscriptionResponse {
