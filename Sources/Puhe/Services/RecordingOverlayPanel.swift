@@ -28,19 +28,9 @@ class RecordingOverlayPanel: NSPanel {
     }
 
     func showOverlay() {
-        hostingView.layoutSubtreeIfNeeded()
-        let fittingSize = hostingView.fittingSize
-
         guard let screen = NSScreen.main else { return }
-        let screenFrame = screen.visibleFrame
-        let padding: CGFloat = 20
-
-        let origin = NSPoint(
-            x: screenFrame.maxX - fittingSize.width - padding,
-            y: screenFrame.minY + padding
-        )
-
-        setFrame(NSRect(origin: origin, size: fittingSize), display: true)
+        ignoresMouseEvents = true
+        setFrame(screen.frame, display: true)
         orderFrontRegardless()
     }
 

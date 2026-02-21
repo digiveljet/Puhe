@@ -5,12 +5,20 @@ struct RecordingOverlayView: View {
     @ObservedObject var appState: AppState
 
     var body: some View {
-        Group {
+        ZStack {
             switch appState.recordingState {
             case .recording:
+                RadialGradient(
+                    colors: [.black.opacity(0.3), .clear],
+                    center: .center,
+                    startRadius: 50,
+                    endRadius: 400
+                )
+
                 LottieView(animation: .named("orb", bundle: .module))
+                    .configuration(.init(renderingEngine: .mainThread))
                     .looping()
-                    .frame(width: 80, height: 80)
+                    .frame(width: 200, height: 200)
 
             case .transcribing:
                 HStack(spacing: 10) {
@@ -56,5 +64,6 @@ struct RecordingOverlayView: View {
                 EmptyView()
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
