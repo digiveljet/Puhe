@@ -11,7 +11,7 @@ struct ContentView: View {
                 SetupView()
             }
         }
-        .frame(width: 400, height: 340)
+        .frame(width: 400, height: 420)
         .onAppear {
             appState.checkSetupStatus()
         }
@@ -70,8 +70,27 @@ struct ContentView: View {
 
             Divider()
 
+            // Shortcut mode
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Shortcut mode")
+                    .font(.headline)
+
+                Picker("", selection: $appState.toggleMode) {
+                    Text("Hold Fn to record").tag(false)
+                    Text("Press Fn to toggle").tag(true)
+                }
+                .pickerStyle(.radioGroup)
+                .labelsHidden()
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            Divider()
+
             // Hint
-            Label("Press and hold Fn to record", systemImage: "keyboard")
+            Label(
+                appState.toggleMode ? "Press Fn to start/stop recording" : "Press and hold Fn to record",
+                systemImage: "keyboard"
+            )
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)

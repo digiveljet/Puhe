@@ -44,6 +44,9 @@ class AppState: ObservableObject {
     @Published var autoPasteEnabled: Bool = UserDefaults.standard.bool(forKey: "autoPasteEnabled") {
         didSet { UserDefaults.standard.set(autoPasteEnabled, forKey: "autoPasteEnabled") }
     }
+    @Published var toggleMode: Bool = UserDefaults.standard.bool(forKey: "toggleMode") {
+        didSet { UserDefaults.standard.set(toggleMode, forKey: "toggleMode") }
+    }
     @Published var pythonMemoryMB: Int?
 
     private lazy var audioRecorder = AudioRecorderService()

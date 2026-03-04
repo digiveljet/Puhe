@@ -128,15 +128,33 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func handleFnKey(_ event: NSEvent) {
         let fnDown = event.modifierFlags.contains(.function)
 
-        if fnDown, !isFnHeld {
-            isFnHeld = true
-            Task { @MainActor in
-                AppState.shared.startRecording()
+        if AppState.shared.toggleMode {
+            // Toggle mode: press Fn once to start, press again to stop
+            if fnDown, !isFnHeld {
+                isFnHeld = true
+                Task { @MainActor in
+                    let appState = AppState.shared
+                    if case .recording = appState.recordingState {
+                        appState.stopRecordingAndTranscribe()
+                    } else {
+                        appState.startRecording()
+                    }
+                }
+            } else if !fnDown {
+                isFnHeld = false
             }
-        } else if !fnDown, isFnHeld {
-            isFnHeld = false
-            Task { @MainActor in
-                AppState.shared.stopRecordingAndTranscribe()
+        } else {
+            // Hold mode: hold Fn to record, release to stop
+            if fnDown, !isFnHeld {
+                isFnHeld = true
+                Task { @MainActor in
+                    AppState.shared.startRecording()
+                }
+            } else if !fnDown, isFnHeld {
+                isFnHeld = false
+                Task { @MainActor in
+                    AppState.shared.stopRecordingAndTranscribe()
+                }
             }
         }
     }
