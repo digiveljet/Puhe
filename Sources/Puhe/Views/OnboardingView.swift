@@ -42,7 +42,7 @@ struct OnboardingView: View {
                     .buttonStyle(style(for: .microphone))
                 }
                 PanelDivider()
-                StepRow(mark: mark(.accessibility), title: "Allow Accessibility",
+                StepRow(mark: mark(.accessibility), title: "Allow \(AppState.accessibilityPaneName)",
                         detail: "So \(appState.hotkey.shortName) works in every app and text can be pasted for you.") {
                     Button("Open Settings") { appState.requestAccessibilityPermission() }
                         .buttonStyle(style(for: .accessibility))

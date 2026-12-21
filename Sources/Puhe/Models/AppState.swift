@@ -393,6 +393,11 @@ class AppState: ObservableObject {
         if microphone != microphonePermission { microphonePermission = microphone }
     }
 
+    /// macOS 27 renamed the Accessibility privacy pane; the permission itself is the same.
+    static let accessibilityPaneName = ProcessInfo.processInfo.isOperatingSystemAtLeast(
+        OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0)
+    ) ? "System & App Protection Override" : "Accessibility"
+
     func requestAccessibilityPermission() {
         let options = [kAXTrustedCheckOptionPrompt.takeRetainedValue(): true] as CFDictionary
         // The prompt only appears while Puhe has no Accessibility entry yet; otherwise the call does nothing.

@@ -214,7 +214,7 @@ struct SettingsView: View {
             SectionTitle(text: "Permissions")
             Panel {
                 PermissionRow(
-                    title: "Accessibility",
+                    title: AppState.accessibilityPaneName,
                     detail: "Notices \(appState.hotkey.shortName) in other apps and pastes for you.",
                     granted: appState.hasAccessibilityPermission,
                     buttonTitle: "Open Settings"

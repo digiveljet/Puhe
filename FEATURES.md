@@ -4,7 +4,7 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 
 ## Getting started
 
-- A welcome screen walks you through four steps: allow the microphone, allow Accessibility, download the speech model (about 470 MB, once) and try your first dictation. Each step ticks off as you finish it.
+- A welcome screen walks you through four steps: allow the microphone, allow Accessibility (called System & App Protection Override on macOS 27), download the speech model (about 470 MB, once) and try your first dictation. Each step ticks off as you finish it.
 - You can cancel the model download and pick it up later.
 - If setup fails, Puhe says what went wrong in plain words, with the full details one click away to copy into a bug report.
 - Puhe lives in the menu bar and has no Dock icon. The menu bar shows a tiny particle orb that glows brighter while you record.
@@ -28,7 +28,7 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 ## Getting the text out
 
 - The text is copied to your clipboard.
-- Or turn on auto-paste to paste the text straight into the app you're using (needs Accessibility permission).
+- Or turn on auto-paste to paste the text straight into the app you're using (needs Accessibility permission, called System & App Protection Override on macOS 27).
 - Auto-paste puts back whatever you had copied before, so dictating never wipes your clipboard.
 - The menu bar menu lists your last 10 transcriptions. Click one to copy it again.
 - History is kept on your Mac between launches (up to 50 items) and can be cleared from the menu.
