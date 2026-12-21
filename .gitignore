@@ -1,2 +1,10 @@
+.DS_Store
 /.build
-/build/Puhe.app/Contents/MacOS
+/build
+/dist
+/playwright
+/.swiftpm
+/.impeccable/review
+/.impeccable/build
+/.claude/settings.local.json
+xcuserdata/

@@ -1,0 +1,91 @@
+import AVFoundation
+import XCTest
+@testable import Puhe
+
+final class HotkeyTrackerTests: XCTestCase {
+    func testHoldModeStartsOnPressAndStopsOnRelease() {
+        var t = HotkeyTracker()
+        XCTAssertEqual(t.hotkey(down: true, toggleMode: false, isRecording: false), .start)
+        XCTAssertEqual(t.hotkey(down: true, toggleMode: false, isRecording: true), .none, "repeat flag events are ignored")
+        XCTAssertEqual(t.hotkey(down: false, toggleMode: false, isRecording: true), .stop)
+    }
+
+    func testToggleModeStartsThenStopsOnNextPress() {
+        var t = HotkeyTracker()
+        XCTAssertEqual(t.hotkey(down: true, toggleMode: true, isRecording: false), .start)
+        XCTAssertEqual(t.hotkey(down: false, toggleMode: true, isRecording: true), .none)
+        XCTAssertEqual(t.hotkey(down: true, toggleMode: true, isRecording: true), .stop)
+        XCTAssertEqual(t.hotkey(down: false, toggleMode: true, isRecording: false), .none)
+    }
+
+    func testChordCancelsTheRecordingItStarted() {
+        var t = HotkeyTracker()
+        _ = t.hotkey(down: true, toggleMode: false, isRecording: false)
+        XCTAssertEqual(t.otherKey(isEscape: false, isRecording: true, isTranscribing: false), .cancel)
+        XCTAssertEqual(t.otherKey(isEscape: false, isRecording: true, isTranscribing: false), .none, "only cancels once")
+        XCTAssertEqual(t.hotkey(down: false, toggleMode: false, isRecording: false), .none)
+    }
+
+    func testTypingWhileHotkeyIsUpDoesNothing() {
+        var t = HotkeyTracker()
+        XCTAssertEqual(t.otherKey(isEscape: false, isRecording: false, isTranscribing: false), .none)
+        _ = t.hotkey(down: true, toggleMode: true, isRecording: false)
+        _ = t.hotkey(down: false, toggleMode: true, isRecording: true)
+        XCTAssertEqual(t.otherKey(isEscape: false, isRecording: true, isTranscribing: false), .none, "toggle-mode recording survives other keys")
+    }
+
+    func testChordDuringTranscriptionKeepsTheTranscription() {
+        var t = HotkeyTracker()
+        _ = t.hotkey(down: true, toggleMode: false, isRecording: false) // ignored by the app: still transcribing
+        XCTAssertEqual(t.otherKey(isEscape: false, isRecording: false, isTranscribing: true), .none)
+    }
+
+    func testEscapeCancelsOnlyWhileActive() {
+        var t = HotkeyTracker()
+        XCTAssertEqual(t.otherKey(isEscape: true, isRecording: false, isTranscribing: false), .none)
+        XCTAssertEqual(t.otherKey(isEscape: true, isRecording: false, isTranscribing: true), .cancel)
+    }
+
+    func testRightHandKeysIgnoreLeftHandKeys() {
+        let leftOption = NSEvent.ModifierFlags.option.rawValue | 0x20
+        let rightOption = NSEvent.ModifierFlags.option.rawValue | 0x40
+        XCTAssertFalse(Hotkey.rightOption.isDown(leftOption))
+        XCTAssertTrue(Hotkey.rightOption.isDown(rightOption))
+        XCTAssertTrue(Hotkey.fn.isDown(NSEvent.ModifierFlags.function.rawValue))
+        XCTAssertFalse(Hotkey.fn.isDown(rightOption))
+    }
+
+    func testSetupErrorsGetAPlainHeadline() {
+        XCTAssertTrue(SetupError.headline(for: "The Internet connection appears to be offline.").contains("internet"))
+        XCTAssertTrue(SetupError.headline(for: "The request timed out.").contains("internet"))
+        XCTAssertTrue(SetupError.headline(for: "No space left on device").contains("disk"))
+        XCTAssertTrue(SetupError.headline(for: "something odd").contains("Try again"))
+    }
+
+    func testBrightnessSeparatesVowelsFromHiss() throws {
+        func features(frequency: Double) throws -> (level: Float, brightness: Float) {
+            let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1))
+            let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1600))
+            buffer.frameLength = 1600
+            for i in 0..<1600 { buffer.floatChannelData![0][i] = Float(0.3 * sin(2 * .pi * frequency * Double(i) / 16000)) }
+            return AudioRecorderService.features(of: buffer)
+        }
+        let vowel = try features(frequency: 200)
+        let hiss = try features(frequency: 5000)
+        XCTAssertLessThan(vowel.brightness, 0.15)
+        XCTAssertGreaterThan(hiss.brightness, 0.7)
+        XCTAssertGreaterThan(vowel.level, 0.5, "a -13 dBFS tone is clearly audible")
+    }
+
+    func testQuietNoiseBetweenWordsIsNotBright() throws {
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1))
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1600))
+        buffer.frameLength = 1600
+        var seed: UInt32 = 1
+        for i in 0..<1600 {
+            seed = seed &* 1_664_525 &+ 1_013_904_223
+            buffer.floatChannelData![0][i] = (Float(seed % 2000) / 1000 - 1) * 0.001 // white noise at about -65 dBFS
+        }
+        XCTAssertEqual(AudioRecorderService.features(of: buffer).brightness, 0, accuracy: 0.01)
+    }
+}

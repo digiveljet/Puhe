@@ -7,47 +7,74 @@ struct PuheApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     @ObservedObject private var appState = AppState.shared
-    @Environment(\.openWindow) private var openWindow
+
+    init() {
+        #if ALWAYS_ONBOARDING
+        // ./build.sh --onboarding: forget "Done" on every launch to test the first-run flow.
+        UserDefaults.standard.removeObject(forKey: OnboardingView.completedKey)
+        #endif
+    }
 
     var body: some Scene {
         MenuBarExtra {
             MenuBarMenu()
         } label: {
-            Image(systemName: menuBarIcon)
+            MenuBarLabel(appState: appState)
         }
 
-        Window("Puhe Settings", id: "settings") {
+        Window("Puhe", id: "settings") {
             ContentView()
                 .environmentObject(appState)
         }
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
-    }
-
-    private var menuBarIcon: String {
-        switch appState.recordingState {
-        case .recording: "mic.fill"
-        case .transcribing: "ellipsis.circle"
-        default: "waveform"
-        }
     }
 }
 
 struct MenuBarMenu: View {
     @Environment(\.openWindow) private var openWindow
+    @ObservedObject private var appState = AppState.shared
 
     var body: some View {
+        Text(statusText)
+
+        if !appState.transcriptionHistory.isEmpty {
+            Divider()
+            Section("Recent — click to copy") {
+                ForEach(appState.transcriptionHistory.prefix(10)) { item in
+                    Button(menuTitle(item.text)) {
+                        appState.copyToClipboard(item.text)
+                    }
+                }
+            }
+            Button("Clear History") {
+                appState.clearHistory()
+            }
+        }
+
+        Divider()
         Button("Settings...") {
             openSettingsWindow()
         }
         .keyboardShortcut(",", modifiers: .command)
-        Divider()
         Button("Quit Puhe") {
             NSApplication.shared.terminate(nil)
         }
         .keyboardShortcut("q", modifiers: .command)
-        .onReceive(NotificationCenter.default.publisher(for: .openSettings)) { _ in
-            openSettingsWindow()
+    }
+
+    private var statusText: String {
+        if !appState.isSetupComplete { return "Setup needed: open Settings" }
+        if appState.isTranscriptionEngineReady {
+            let key = appState.hotkey.shortName
+            return appState.toggleMode ? "Ready: press \(key) to dictate" : "Ready: hold \(key) to dictate"
         }
+        return appState.engineError == nil ? "Starting engine..." : "Engine stopped: open Settings"
+    }
+
+    private func menuTitle(_ text: String) -> String {
+        let oneLine = text.replacingOccurrences(of: "\n", with: " ")
+        return oneLine.count > 50 ? String(oneLine.prefix(50)) + "…" : oneLine
     }
 
     private func openSettingsWindow() {
@@ -56,18 +83,42 @@ struct MenuBarMenu: View {
     }
 }
 
+/// The menu bar icon. It is always rendered (the menu content is not until clicked), so it also handles `.openSettings`.
+struct MenuBarLabel: View {
+    @ObservedObject var appState: AppState
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Image(nsImage: appState.recordingState == .recording ? MenuBarIcon.active : MenuBarIcon.idle)
+            .onReceive(NotificationCenter.default.publisher(for: .openSettings)) { _ in
+                open()
+            }
+            .task {
+                appState.checkSetupStatus()
+                if !appState.isSetupComplete || !UserDefaults.standard.bool(forKey: OnboardingView.completedKey) {
+                    open()
+                }
+            }
+    }
+
+    private func open() {
+        openWindow(id: "settings")
+        NSApp.activate(ignoringOtherApps: true)
+    }
+}
+
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var overlayPanel = RecordingOverlayPanel(appState: AppState.shared)
-    private var localFnMonitor: Any?
-    private var globalFnMonitor: Any?
-    private var isFnHeld = false
+    private var keyMonitors: [Any] = []
+    private var tracker = HotkeyTracker()
+    private var permissionTimer: Timer?
+    private var releaseWatchdog: Timer?
     private var cancellables = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let appState = AppState.shared
 
-        // Check setup and start engine if ready
         appState.checkSetupStatus()
         if appState.isSetupComplete {
             Task { @MainActor in
@@ -75,10 +126,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        // Install Fn key monitors
-        installFnKeyMonitors()
+        installKeyMonitors()
 
-        // Observe recording state to show/hide overlay
         appState.$recordingState
             .receive(on: RunLoop.main)
             .sink { [weak self] state in
@@ -86,84 +135,113 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
             .store(in: &cancellables)
 
-        // Auto-open settings if setup not complete
-        if !appState.isSetupComplete {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                NotificationCenter.default.post(name: .openSettings, object: nil)
-            }
+        // Global key monitors only receive events once the app is trusted, so reinstall them when that happens.
+        appState.$hasAccessibilityPermission
+            .removeDuplicates()
+            .dropFirst()
+            .filter { $0 }
+            .sink { [weak self] _ in self?.installKeyMonitors() }
+            .store(in: &cancellables)
+
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
+            Task { @MainActor in AppState.shared.refreshPermissions() }
         }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        removeFnKeyMonitors()
+        removeKeyMonitors()
         Task {
             await TranscriptionService.shared.shutdown()
         }
     }
 
-    // MARK: - Fn Key Monitoring
+    // MARK: - Hotkey Monitoring
 
-    private func installFnKeyMonitors() {
-        localFnMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-            self?.handleFnKey(event)
-            return event
+    private func installKeyMonitors() {
+        removeKeyMonitors()
+        let onFlags: (NSEvent) -> Void = { [weak self] event in
+            MainActor.assumeIsolated { self?.handleFlagsChanged(event) }
         }
+        let onKeyDown: (NSEvent) -> Void = { [weak self] event in
+            MainActor.assumeIsolated { self?.handleKeyDown(event) }
+        }
+        keyMonitors = [
+            NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged, handler: onFlags),
+            NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { onFlags($0); return $0 },
+            NSEvent.addGlobalMonitorForEvents(matching: .keyDown, handler: onKeyDown),
+            NSEvent.addLocalMonitorForEvents(matching: .keyDown) { onKeyDown($0); return $0 },
+        ].compactMap { $0 }
+    }
 
-        globalFnMonitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-            self?.handleFnKey(event)
+    private func removeKeyMonitors() {
+        keyMonitors.forEach(NSEvent.removeMonitor)
+        keyMonitors = []
+    }
+
+    private func handleFlagsChanged(_ event: NSEvent) {
+        let appState = AppState.shared
+        perform(tracker.hotkey(
+            down: appState.hotkey.isDown(event.modifierFlags.rawValue),
+            toggleMode: appState.toggleMode,
+            isRecording: appState.recordingState == .recording
+        ))
+    }
+
+    private func handleKeyDown(_ event: NSEvent) {
+        guard !event.isARepeat else { return }
+        let state = AppState.shared.recordingState
+        perform(tracker.otherKey(
+            isEscape: event.keyCode == 53,
+            isRecording: state == .recording,
+            isTranscribing: state == .transcribing
+        ))
+    }
+
+    /// Global monitors miss events (e.g. while a password field has Secure Input on), so while a hold-to-talk
+    /// recording runs, poll the real key state and treat a missed release as a release.
+    private func updateReleaseWatchdog(for state: RecordingState) {
+        releaseWatchdog?.invalidate()
+        releaseWatchdog = nil
+        let hotkey = AppState.shared.hotkey
+        // Arm only if the system reports the key as held right now, so a key this API can't see never cuts a recording short.
+        guard state == .recording, !AppState.shared.toggleMode, hotkey.isDown(Self.hardwareFlags()) else { return }
+        releaseWatchdog = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let appState = AppState.shared
+                guard self.tracker.isHeld, !hotkey.isDown(Self.hardwareFlags()) else { return }
+                self.perform(self.tracker.hotkey(down: false, toggleMode: appState.toggleMode,
+                                                 isRecording: appState.recordingState == .recording))
+            }
         }
     }
 
-    private func removeFnKeyMonitors() {
-        if let monitor = localFnMonitor {
-            NSEvent.removeMonitor(monitor)
-            localFnMonitor = nil
-        }
-        if let monitor = globalFnMonitor {
-            NSEvent.removeMonitor(monitor)
-            globalFnMonitor = nil
-        }
+    private static func hardwareFlags() -> UInt {
+        UInt(CGEventSource.flagsState(.hidSystemState).rawValue)
     }
 
-    private func handleFnKey(_ event: NSEvent) {
-        let fnDown = event.modifierFlags.contains(.function)
-
-        if AppState.shared.toggleMode {
-            // Toggle mode: press Fn once to start, press again to stop
-            if fnDown, !isFnHeld {
-                isFnHeld = true
-                Task { @MainActor in
-                    let appState = AppState.shared
-                    if case .recording = appState.recordingState {
-                        appState.stopRecordingAndTranscribe()
-                    } else {
-                        appState.startRecording()
-                    }
-                }
-            } else if !fnDown {
-                isFnHeld = false
-            }
-        } else {
-            // Hold mode: hold Fn to record, release to stop
-            if fnDown, !isFnHeld {
-                isFnHeld = true
-                Task { @MainActor in
-                    AppState.shared.startRecording()
-                }
-            } else if !fnDown, isFnHeld {
-                isFnHeld = false
-                Task { @MainActor in
-                    AppState.shared.stopRecordingAndTranscribe()
-                }
-            }
+    private func perform(_ action: HotkeyTracker.Action) {
+        let appState = AppState.shared
+        switch action {
+        case .start: appState.startRecording()
+        case .stop: appState.stopRecordingAndTranscribe()
+        case .cancel: appState.cancelRecording()
+        case .none: break
         }
     }
 
     // MARK: - Overlay Management
 
     private func handleRecordingStateChange(_ state: RecordingState) {
+        updateReleaseWatchdog(for: state)
         switch state {
-        case .recording, .transcribing, .result, .error:
+        case .recording:
+            // A short delay keeps accidental taps and key chords from flashing the pill.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+                guard AppState.shared.recordingState == .recording else { return }
+                self?.overlayPanel.showOverlay()
+            }
+        case .transcribing, .result, .error:
             overlayPanel.showOverlay()
         case .idle:
             overlayPanel.hideOverlay()

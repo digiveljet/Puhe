@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T12:05:48.984432+00:00",
+  "title": "Design System: Puhe",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Night Ground"
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel"
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Orb Violet",
+        "tonalRamp": [
+          "#1E1745",
+          "#2D2270",
+          "#3F30A3",
+          "#5644D6",
+          "#6E59FF",
+          "#8C7CFF",
+          "#A99BFF",
+          "#D6CFFF"
+        ]
+      },
+      "accent-text": {
+        "role": "primary",
+        "displayName": "Readable Violet"
+      },
+      "success": {
+        "role": "state",
+        "displayName": "Ready Green"
+      },
+      "warning": {
+        "role": "state",
+        "displayName": "Attention Amber"
+      },
+      "danger": {
+        "role": "state",
+        "displayName": "Recording Red"
+      }
+    },
+    "typographyMeta": {
+      "window-title": {
+        "displayName": "Window title",
+        "purpose": "Onboarding heading."
+      },
+      "row-title": {
+        "displayName": "Row title",
+        "purpose": "Setting and step names."
+      },
+      "body": {
+        "displayName": "Explanation",
+        "purpose": "One-line reasons under row titles, footers."
+      }
+    },
+    "shadows": [
+      {
+        "name": "overlay-chip",
+        "value": "0 8px 16px rgba(0,0,0,0.4)",
+        "purpose": "Lifts the floating chip off any app."
+      },
+      {
+        "name": "icon-glow",
+        "value": "0 6px 18px rgba(110,89,255,0.35)",
+        "purpose": "App icon in onboarding only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "quick",
+        "value": "ease-out 140ms",
+        "purpose": "Hover and press feedback."
+      },
+      {
+        "name": "settle",
+        "value": "spring(response 0.34, damping 0.86)",
+        "purpose": "State changes: step marks, chip morphs, permission rows."
+      },
+      {
+        "name": "orb-in",
+        "value": "ease-out 280ms, scale 0.7 to 1, blur 6 to 0",
+        "purpose": "Orb entrance; exit fades faster."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action in a view.",
+      "html": "<button class=\"ds-btn-primary\">Allow</button>",
+      "css": ".ds-btn-primary{background:#6E59FF;color:#fff;height:28px;padding:0 12px;border-radius:6px;border:1px solid rgba(255,255,255,.12);font:500 12.5px -apple-system,system-ui;transition:background .14s,transform .14s}.ds-btn-primary:hover{background:rgba(110,89,255,.88)}.ds-btn-primary:active{transform:scale(.97)}.ds-btn-primary:focus-visible{outline:2px solid #A99BFF;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action.",
+      "html": "<button class=\"ds-btn\">Open Settings</button>",
+      "css": ".ds-btn{background:rgba(255,255,255,.05);color:#F7F8F8;height:28px;padding:0 12px;border-radius:6px;border:1px solid rgba(255,255,255,.07);font:500 12.5px -apple-system,system-ui;transition:background .14s}.ds-btn:hover{background:rgba(255,255,255,.09)}.ds-btn:focus-visible{outline:2px solid #A99BFF;outline-offset:2px}"
+    },
+    {
+      "name": "Setting Row in Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Title and reason left, control right; rows divided by inset hairlines.",
+      "html": "<div class=\"ds-panel\"><div class=\"ds-row\"><div><div class=\"ds-t\">Dictation key</div><div class=\"ds-d\">Hold it in any app to talk.</div></div><span class=\"ds-key\">Fn</span></div></div>",
+      "css": ".ds-panel{background:#0F1011;border:1px solid rgba(255,255,255,.07);border-radius:10px;overflow:hidden}.ds-row{display:flex;justify-content:space-between;align-items:center;padding:11px 14px}.ds-t{color:#F7F8F8;font:500 13px -apple-system,system-ui}.ds-d{color:#8A8F98;font:400 12px -apple-system,system-ui;margin-top:3px}.ds-key{color:#F7F8F8;font:500 11px -apple-system,system-ui;padding:2px 6px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:5px}"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "panel",
+      "description": "Engine state in the settings header.",
+      "html": "<span class=\"ds-pill\"><i></i>Ready</span>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 10px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);color:#F7F8F8;font:500 12px -apple-system,system-ui}.ds-pill i{width:7px;height:7px;border-radius:50%;background:#4CB782}"
+    },
+    {
+      "name": "Overlay Chip",
+      "kind": "custom",
+      "refersTo": "overlay-chip",
+      "description": "Under the orb: timer while recording, then status or result.",
+      "html": "<div class=\"ds-chip\"><i></i><b>0:03</b><span class=\"ds-k\">esc</span></div>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:9px;min-height:34px;padding:8px 14px;border-radius:17px;background:rgba(15,16,17,.94);border:1px solid rgba(255,255,255,.09);box-shadow:0 8px 16px rgba(0,0,0,.4);color:#F7F8F8;font:500 13px -apple-system,system-ui;font-variant-numeric:tabular-nums}.ds-chip i{width:8px;height:8px;border-radius:50%;background:#EB5757}.ds-k{font-size:11px;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);opacity:.7}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The orb is the only light",
+    "overview": "A dark, Linear-style menu bar dictation utility. Windows are dense, calm and native; the overlay is small, never takes focus and changes state in place. Only the violet orb glows, so glow always means Puhe is listening.",
+    "keyCharacteristics": [
+      "Always dark",
+      "One violet accent; state colours only for state",
+      "Title-and-reason rows with one control",
+      "Keycaps for keys",
+      "Short, no-bounce motion; Reduce Motion freezes the orb"
+    ],
+    "rules": [
+      {
+        "name": "The One Light Rule",
+        "body": "Nothing but the orb (and its faint echo at the top of windows) glows.",
+        "section": "colors"
+      },
+      {
+        "name": "One Filled Button",
+        "body": "Each view has at most one accent-filled button.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Name the recovery in overlay messages",
+      "Use accent-text for violet text",
+      "Respect Reduce Motion"
+    ],
+    "donts": [
+      "No glows, gradients or coloured borders on panels",
+      "No small text in accent",
+      "No Bundle.module asset loading"
+    ]
+  }
+}

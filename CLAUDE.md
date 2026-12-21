@@ -4,28 +4,31 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What is Puhe
 
-Puhe is a macOS menu bar app for push-to-talk speech transcription. The user holds the Fn key, speaks, and the transcribed text is copied to the clipboard (optionally auto-pasted). It uses a Python-based ONNX ASR engine (nemo-parakeet-tdt-0.6b) that runs as a long-lived subprocess communicating via JSON over stdin/stdout.
+Puhe is a macOS menu bar app for push-to-talk speech transcription. The user holds the Fn key, speaks, and the transcribed text is copied to the clipboard (optionally auto-pasted). Speech recognition runs in-process with FluidAudio: Parakeet TDT 0.6B v3 as Core ML on the Apple Neural Engine. No Python.
 
 ## Build & Run
 
 ```bash
-# Dev build (fast, no bundled Python — uses system/Homebrew Python)
+# Dev build
 ./build.sh
 
 # Run the app
 open build/Puhe.app
 
-# Production build (bundles Python runtime, requires ./scripts/download-python.sh first)
+# Production build (release configuration, signed)
 ./build.sh --production
 
 # Full release (production + notarize + DMG)
 ./build.sh --release
 
-# Clean cached models (test model download flow)
+# Delete the downloaded model (test the download / first run; --clean-user does the same)
 ./build.sh --clean-models
 
-# Clean all user data (simulate first-run)
-./build.sh --clean-user
+# Dev build that shows onboarding on every launch (keeps the model)
+./build.sh --onboarding
+
+# Unit tests (hotkey state machine, setup error headlines)
+swift test
 ```
 
 The build uses Swift Package Manager (`swift build`), then assembles a .app bundle manually (not Xcode). The `build/` directory contains dev builds; `dist/` contains production builds.
@@ -33,31 +36,32 @@ The build uses Swift Package Manager (`swift build`), then assembles a .app bund
 ## Architecture
 
 **Swift side** (SPM executable target, macOS 14+):
-- `PuheApp.swift` — App entry point. Menu bar extra with settings window. `AppDelegate` installs global Fn key monitors (NSEvent flag monitors) and manages the recording overlay panel.
+- `PuheApp.swift` — App entry point. Menu bar extra (status, recent history) and settings window. `AppDelegate` installs global + local `flagsChanged`/`keyDown` monitors and feeds them to `HotkeyTracker` (`Models/Hotkey.swift`, pure and unit-tested). Global key monitors need Accessibility trust, so they are reinstalled when trust is granted. Permissions are polled every 1.5 s.
+- `Views/OnboardingView.swift` — first-run steps (mic, Accessibility, model download, try it); `onboardingComplete` in UserDefaults. `Views/ContentView.swift` — routing plus the grouped `SettingsView`.
 - `AppState` — Singleton (`AppState.shared`) that owns all app state: setup status, recording state machine, transcription history, user preferences. Uses `@Published` properties with `ObservableObject`.
-- `TranscriptionService` — Singleton that manages the Python subprocess lifecycle. Sends JSON commands over stdin, reads JSON responses from stdout via `readabilityHandler`. Uses `CheckedContinuation` for async request/response.
+- `TranscriptionService` — Singleton around FluidAudio's `AsrManager` (an actor): `downloadModel(progress:)`, `start()` (load; first load compiles for the Neural Engine), `transcribe(audioPath:)`, `shutdown()`. Model lives in `Application Support/Puhe/engine/parakeet-tdt-0.6b-v3/`.
 - `AudioRecorderService` — Records via `AVAudioEngine`, converts to 16kHz mono 16-bit PCM WAV for the transcription model.
-- `SetupService` — First-run setup: creates Python venv, installs `onnx-asr[cpu,hub]` + `soundfile`, downloads the model (~700MB). Tracks progress via `SetupPhase` enum.
-- `RecordingOverlayPanel` — Borderless floating `NSPanel` shown in bottom-right corner during recording/transcription states.
+- `SetupService` — First-run setup: downloads the model with progress (cancellable), writes the setup marker, starts the engine. `AppState.markSetupComplete()` also deletes the old Python engine's `venv/` and `models/` folders.
+- `RecordingOverlayPanel` + `RecordingOverlayView` — Click-through dark-appearance `NSPanel` above the Dock on the screen with the mouse: the `ParticleOrb` (`Views/ParticleOrb.swift`: abstract Canvas particle cloud in the icon's colours; reacts to `audioLevel` (loudness) and `audioBrightness` (high-band share, from `AudioRecorderService.features(of:)`); animates only while recording/transcribing) and a chip under it with timer + esc, then transcribing, result snippet or error (wraps to two lines). Appears after 150 ms so stray taps don't flash. Reduce Motion freezes the orb. After hiding, the lingering content is cleared so no animation keeps running.
+- `Views/Theme.swift` — the Linear-style dark design system: colours, `Panel`, `SettingRow`, `SectionTitle`, `KeyCap`, `PuheButtonStyle` (`.puhe` / `.puhePrimary`), `StatusPill`, `WindowGround`. Windows are always dark (`preferredColorScheme(.dark)`, hidden title bar). Design context: `PRODUCT.md`, `DESIGN.md`, `.impeccable/surfaces/`.
+- `Views/Brand.swift` — `Color.puheAccent` and the template menu bar glyph. App icon: `./scripts/make-icon.sh` renders the particle orb (`scripts/make-orb-icon.swift` compiled with `ParticleOrb.swift`) to `Resources/AppIcon-1024.png` and builds every size; rerun it after changing the orb. Menu bar glyph (`Views/Brand.swift`): minimal particle sphere template image; the inner light brightens and particles grow while recording.
 
-**Python side** (`PythonScripts/transcription_server.py`):
-- Long-running JSON-over-stdio server. Loads the ONNX model on startup, emits `{"status": "ready"}`, then processes `transcribe` commands.
-- Model: `nemo-parakeet-tdt-0.6b-v3` with int8 quantization via `onnx_asr`.
-
-**Recording state machine**: `idle` → `recording` → `transcribing` → `result` → (auto-hide after 2s) → `idle`
+**Recording state machine**: `idle` → `recording` → `transcribing` → `result` → (auto-hide after 2s) → `idle`. Esc or a key chord calls `cancelRecording()`; a cancelled transcription's result is dropped via `transcriptionGeneration`. No new recording starts while transcribing.
 
 ## Key Paths
 
-- User data: `~/Library/Application Support/Puhe/` (venv, models)
-- Model cache: `~/Library/Application Support/Puhe/models/` (via `HF_HOME` env var)
-- Setup version marker: `venv/.puhe-setup-version` — bump `AppState.setupVersion` when Python deps change
+- User data: `~/Library/Application Support/Puhe/` (`engine/` model, `history.json` — last 50 transcriptions)
+- Setup version marker: `engine/.puhe-setup-version` — bump `AppState.setupVersion` when the model or its storage changes
+
+## Docs
+
+- `FEATURES.md` — every user-facing feature; update it in the same branch as any feature change.
+- `README.md` (images in `docs/images/`), `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `LICENSE` (MIT). Issue and PR templates in `.github/`. CI (`.github/workflows/build.yml`) runs `swift build` and `swift test`.
 
 ## Dependencies
 
-- **Lottie** (SPM) — Recording animation (`orb.json` in Resources)
-- **onnx-asr** (Python, pip) — Speech recognition engine
-- **soundfile** (Python, pip) — Audio file info
+- **FluidAudio** (SPM, pinned `exact: 0.18.7`, `traits: []` = ASR only) — speech recognition. Needs swift-tools 6.2; the package keeps Swift 5 language mode. SwiftPM's resource bundle is never copied into the .app, so don't use `Bundle.module`; copy assets in `build.sh` and load from `Bundle.main`.
 
 ## Entitlements
 
-Audio input, network client (model download), unsigned executable memory + disable library validation (required for Python runtime).
+Audio input and network client (model download) only.

@@ -9,11 +9,5 @@
     <!-- Network client for model download -->
     <key>com.apple.security.network.client</key>
     <true/>
-
-    <!-- Required for Python runtime -->
-    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
-    <true/>
-    <key>com.apple.security.cs.disable-library-validation</key>
-    <true/>
 </dict>
 </plist>

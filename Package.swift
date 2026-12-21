@@ -1,4 +1,4 @@
-// swift-tools-version: 5.9
+// swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
@@ -13,19 +13,24 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/airbnb/lottie-ios.git", from: "4.4.0")
+        // Pinned: FluidAudio releases often. No traits = speech recognition only (no TTS, diarization or text processing).
+        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.7", traits: [])
     ],
     targets: [
         .executableTarget(
             name: "Puhe",
             dependencies: [
-                .product(name: "Lottie", package: "lottie-ios")
+                .product(name: "FluidAudio", package: "FluidAudio")
             ],
             path: "Sources/Puhe",
-            resources: [
-                .process("Assets.xcassets"),
-                .process("Resources")
-            ]
+            // build.sh compiles the asset catalog with actool
+            exclude: ["Assets.xcassets"]
+        ),
+        .testTarget(
+            name: "PuheTests",
+            dependencies: ["Puhe"],
+            path: "Tests/PuheTests"
         )
-    ]
+    ],
+    swiftLanguageModes: [.v5]
 )

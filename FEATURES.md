@@ -1,0 +1,63 @@
+# Puhe features
+
+Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the text is ready.
+
+## Getting started
+
+- A welcome screen walks you through four steps: allow the microphone, allow Accessibility, download the speech model (about 470 MB, once) and try your first dictation. Each step ticks off as you finish it.
+- You can cancel the model download and pick it up later.
+- If setup fails, Puhe says what went wrong in plain words, with the full details one click away to copy into a bug report.
+- Puhe lives in the menu bar and has no Dock icon. The menu bar shows a tiny particle orb that glows brighter while you record.
+
+## Dictating
+
+- Hold **Fn** to record and let go to transcribe.
+- Or switch to toggle mode: press the key once to start and again to stop.
+- Prefer another key? Choose Fn, Right Option, Right Command or Right Control.
+- Press **Esc** to cancel a recording or a transcription.
+- Using the key together with another key, like Fn + arrow or Right ⌘ + C, doesn't start a recording.
+- If the Globe key also opens emoji or dictation, Settings shows how to turn that off.
+- Optional soft sounds when recording starts and stops (off by default).
+- Choose which microphone to use, or follow the system default.
+- Very short taps are ignored, so a stray key press doesn't start a transcription.
+- A glowing orb of drifting particles rises above the Dock while you speak. It breathes calmly with your voice, with a timer under it, so you know Puhe hears you without it pulling your attention.
+- When it's done, the orb fades and the start of your text appears, with whether it was copied or pasted.
+- The orb never covers what you're typing into and ignores mouse clicks. It holds still with Reduce Motion.
+- Puhe recognises 25 European languages, including English and Finnish, and detects the language automatically.
+
+## Getting the text out
+
+- The text is copied to your clipboard.
+- Or turn on auto-paste to paste the text straight into the app you're using (needs Accessibility permission).
+- Auto-paste puts back whatever you had copied before, so dictating never wipes your clipboard.
+- The menu bar menu lists your last 10 transcriptions. Click one to copy it again.
+- History is kept on your Mac between launches (up to 50 items) and can be cleared from the menu.
+- The menu shows whether Puhe is ready and how to start dictating.
+
+## Settings
+
+- A calm, dark settings window in the style of modern pro apps: shortcut, mode, sounds, microphone, where text goes, permissions and Open at Login, with live engine status.
+- Permission status updates live, with a button to fix anything that's missing.
+- Open Puhe at login.
+
+## Speed
+
+- Speech recognition runs on your Mac's Neural Engine: a sentence is ready in well under a tenth of a second.
+- Puhe uses a fraction of the memory it used to (about 300 MB instead of about 2 GB).
+- No Python or other runtime to install.
+
+## Reliability
+
+- If the speech engine stops, Puhe restarts it and tells you.
+- If the microphone is blocked, Puhe tells you instead of transcribing silence.
+- Settings show whether the engine is ready, how much memory it uses, and a Restart button if it failed.
+
+## Privacy
+
+- All speech recognition runs on your Mac. Audio never leaves your computer.
+- Recordings are deleted as soon as they are transcribed. Only the text is kept, in your history, until you clear it.
+- No account, no tracking, no analytics.
+
+## Open source
+
+- Free under the MIT License. Source code on GitHub.

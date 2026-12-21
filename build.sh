@@ -10,6 +10,7 @@ NOTARIZE=false
 CREATE_DMG=false
 CLEAN_USER_DATA=false
 CLEAN_MODELS=false
+ALWAYS_ONBOARDING=false
 NOTARY_PROFILE="notarytool-profile"
 
 for arg in "$@"; do
@@ -34,6 +35,10 @@ for arg in "$@"; do
             CLEAN_MODELS=true
             shift
             ;;
+        --onboarding|-o)
+            ALWAYS_ONBOARDING=true
+            shift
+            ;;
         --release|-r)
             PRODUCTION_BUILD=true
             NOTARIZE=true
@@ -44,18 +49,16 @@ for arg in "$@"; do
             echo "Usage: ./build.sh [OPTIONS]"
             echo ""
             echo "Options:"
-            echo "  --production, -p  Build production version with bundled Python"
+            echo "  --production, -p  Release-configuration build signed for distribution"
             echo "  --notarize, -n    Notarize the app with Apple (requires Developer ID)"
             echo "  --dmg, -d         Create a DMG disk image"
-            echo "  --clean-user, -c  Remove models and venv (simulate new user)"
-            echo "  --clean-models,-m Remove cached models (test model download)"
+            echo "  --clean-user, -c  Remove the downloaded model (simulate first run)"
+            echo "  --clean-models,-m Remove the downloaded model (test model download)"
+            echo "  --onboarding, -o  Dev build that shows onboarding on every launch"
             echo "  --release, -r     Full release (production + notarize + dmg)"
             echo "  --help, -h        Show this help message"
             echo ""
-            echo "Default: Dev build (no Python bundled, faster build)"
-            echo ""
-            echo "First-time setup:"
-            echo "  ./scripts/download-python.sh    Download standalone Python runtime"
+            echo "Default: Dev build (debug configuration, ad-hoc signed)"
             echo ""
             echo "First-time notarization setup:"
             echo "  xcrun notarytool store-credentials \"$NOTARY_PROFILE\" \\"
@@ -67,8 +70,18 @@ for arg in "$@"; do
     esac
 done
 
+SWIFT_FLAGS=()
+if [ "$ALWAYS_ONBOARDING" = true ]; then
+    if [ "$PRODUCTION_BUILD" = true ]; then
+        echo "Error: --onboarding is for dev builds only"
+        exit 1
+    fi
+    SWIFT_FLAGS=(-Xswiftc -DALWAYS_ONBOARDING)
+    echo "Onboarding will show on every launch"
+fi
+
 if [ "$PRODUCTION_BUILD" = true ]; then
-    echo "Building Puhe (PRODUCTION with bundled Python)..."
+    echo "Building Puhe (PRODUCTION)..."
 else
     echo "Building Puhe (dev build)..."
 fi
@@ -100,7 +113,7 @@ if [ "$PRODUCTION_BUILD" = true ] && [ "$NOTARIZE" = true ] && [ "$CREATE_DMG" =
     if [ "$VERSION_YEAR" = "$CURRENT_YEAR" ] && [ "$VERSION_MONTH" = "$CURRENT_MONTH" ]; then
         NEW_INCREMENT=$((VERSION_INCREMENT + 1))
     else
-        NEW_INCREMENT=0
+        NEW_INCREMENT=1
     fi
 
     NEW_VERSION="${CURRENT_YEAR}.${CURRENT_MONTH}.${NEW_INCREMENT}"
@@ -122,7 +135,7 @@ if [ "$PRODUCTION_BUILD" = true ]; then
     swift build -c release
     BUILD_CONFIG="release"
 else
-    swift build -c debug
+    swift build -c debug "${SWIFT_FLAGS[@]}"
     BUILD_CONFIG="debug"
 fi
 
@@ -144,43 +157,6 @@ cp Resources/Info.plist "$CONTENTS_DIR/Info.plist"
 # Compile Asset Catalog
 echo "Compiling assets..."
 xcrun actool Sources/Puhe/Assets.xcassets --compile "$RESOURCES_DIR" --platform macosx --minimum-deployment-target 14.0 --app-icon AppIcon --output-partial-info-plist "$BUILD_DIR/assetcatalog_generated_info.plist"
-
-# Copy PythonScripts
-echo "Bundling Python scripts..."
-mkdir -p "$RESOURCES_DIR/PythonScripts"
-cp PythonScripts/*.py "$RESOURCES_DIR/PythonScripts/"
-
-# Bundle Python runtime for production builds
-if [ "$PRODUCTION_BUILD" = true ]; then
-    # Download Python if not present
-    if [ ! -f "Resources/python/bin/python3" ]; then
-        echo "Python runtime not found, downloading..."
-        ./scripts/download-python.sh
-    fi
-
-    if [ -d "Resources/python" ]; then
-        echo "Bundling Python runtime..."
-        cp -R Resources/python "$RESOURCES_DIR/python"
-
-        # Sign all Python binaries (.so, .dylib, python3)
-        echo "  Signing Python binaries..."
-        PYTHON_SIGN_COUNT=0
-        while IFS= read -r -d '' binary; do
-            codesign -s - -f "$binary" 2>/dev/null || true
-            PYTHON_SIGN_COUNT=$((PYTHON_SIGN_COUNT + 1))
-        done < <(find "$RESOURCES_DIR/python" \( -name "*.so" -o -name "*.dylib" -o -name "python3" -o -name "python3.*" \) -type f -print0)
-        echo "  Signed $PYTHON_SIGN_COUNT Python binaries"
-
-        PYTHON_SIZE=$(du -sh "$RESOURCES_DIR/python" | cut -f1)
-        echo "  Python bundled ($PYTHON_SIZE)"
-    else
-        echo "  Error: Python runtime not found"
-        echo "    Run: ./scripts/download-python.sh"
-        exit 1
-    fi
-else
-    echo "  Skipping Python bundling (dev build)"
-fi
 
 # Set proper permissions
 chmod +x "$MACOS_DIR/$APP_NAME"
@@ -204,13 +180,6 @@ if [ "$PRODUCTION_BUILD" = true ]; then
 
     if [ -n "$SIGNING_IDENTITY" ]; then
         echo "  Using identity: $SIGNING_IDENTITY"
-
-        # Sign Python binaries with the real identity
-        if [ -d "$RESOURCES_DIR/python" ]; then
-            echo "  Signing Python binaries with Developer ID..."
-            find "$RESOURCES_DIR/python" \( -name "*.so" -o -name "*.dylib" -o -name "python3" -o -name "python3.*" \) -type f -exec \
-                codesign -s "$SIGNING_IDENTITY" -f --options runtime {} \;
-        fi
 
         # Sign the main app with hardened runtime and entitlements
         echo "  Signing app bundle..."
@@ -303,45 +272,18 @@ if [ "$CREATE_DMG" = true ]; then
     echo "  DMG created: $DMG_PATH ($DMG_SIZE)"
 fi
 
-# Clean models only (test model loading)
-if [ "$CLEAN_MODELS" = true ]; then
+# Clean the downloaded model (test the model download)
+if [ "$CLEAN_MODELS" = true ] || [ "$CLEAN_USER_DATA" = true ]; then
     echo ""
-    echo "Cleaning cached models..."
     APP_SUPPORT_DIR="$HOME/Library/Application Support/Puhe"
-    HF_CACHE="$HOME/.cache/huggingface/hub"
-
-    if [ -d "$APP_SUPPORT_DIR/models" ]; then
-        rm -rf "$APP_SUPPORT_DIR/models"
-        echo "  Removed $APP_SUPPORT_DIR/models"
-    fi
-
-    for dir in "$HF_CACHE"/models--*parakeet-*; do
-        if [ -d "$dir" ]; then
-            rm -rf "$dir"
-            echo "  Removed $(basename "$dir")"
+    # engine/ is the native model; venv/ and models/ are left over from the old Python engine.
+    for dir in engine venv models; do
+        if [ -d "$APP_SUPPORT_DIR/$dir" ]; then
+            rm -rf "$APP_SUPPORT_DIR/$dir"
+            echo "  Removed $APP_SUPPORT_DIR/$dir"
         fi
     done
-
-    echo "  Models will re-download on next setup"
-fi
-
-# Clean user data (simulate new user)
-if [ "$CLEAN_USER_DATA" = true ]; then
-    echo ""
-    echo "Cleaning user data (new user simulation)..."
-    APP_SUPPORT_DIR="$HOME/Library/Application Support/Puhe"
-
-    if [ -d "$APP_SUPPORT_DIR/models" ]; then
-        rm -rf "$APP_SUPPORT_DIR/models"
-        echo "  Removed models"
-    fi
-
-    if [ -d "$APP_SUPPORT_DIR/venv" ]; then
-        rm -rf "$APP_SUPPORT_DIR/venv"
-        echo "  Removed Python venv"
-    fi
-
-    echo "  App will show first-run setup on next launch"
+    echo "  The model downloads again in setup on next launch"
 fi
 
 # Final summary

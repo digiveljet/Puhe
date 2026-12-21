@@ -1,0 +1,38 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: macOS 26.2
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac model
+      placeholder: MacBook Pro M3
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Puhe version
+      description: Shown in Finder → Get Info on Puhe.app, or the commit you built from.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error details
+      description: |
+        Settings shows error details you can copy. For engine logs, quit Puhe and run
+        `/Applications/Puhe.app/Contents/MacOS/Puhe` in Terminal.
+      render: text

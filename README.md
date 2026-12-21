@@ -1,62 +1,136 @@
+<div align="center">
+
+<img src="docs/images/icon.png" width="128" height="128" alt="Puhe app icon: a glowing sphere of particles">
+
 # Puhe
 
-Push-to-talk speech transcription for macOS. Hold the **Fn key**, speak, and the transcribed text is copied to your clipboard.
+**Hold a key, speak, and your words appear wherever you're typing.**
 
-Puhe runs entirely on-device using an ONNX-based speech recognition model — no cloud services, no API keys, no data leaves your Mac.
+Free, open-source dictation for the Mac menu bar.<br>
+Speech recognition runs entirely on your Mac: no account, no cloud, no audio leaves your computer.
 
-## How It Works
+[![Build](https://github.com/digiveljet/Puhe/actions/workflows/build.yml/badge.svg)](https://github.com/digiveljet/Puhe/actions/workflows/build.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple) ![Swift 6.2](https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white)
 
-1. Puhe lives in your menu bar
-2. Hold **Fn** to record
-3. Release to transcribe
-4. Text is copied to clipboard (optionally auto-pasted into the active app)
+<br>
 
-## Requirements
+<img src="docs/images/overlay.png" width="420" alt="The recording overlay: a glowing particle orb above a dark chip that shows a 0:08 timer and an esc key">
 
-- macOS 14.0+
-- Microphone permission
-- ~700 MB disk space for the speech model (downloaded on first run)
-- Python 3.12+ (dev builds use system Python; production builds bundle their own)
+<sub><i>Puhe</i> is Finnish for "speech".</sub>
 
-## Build
+</div>
 
-```bash
-# Dev build
-./build.sh
-open build/Puhe.app
+---
 
-# Production build (bundles Python runtime)
-./scripts/download-python.sh   # first time only
-./build.sh --production
-open dist/Puhe.app
+## Why Puhe
 
-# Full release (production + notarize + DMG)
-./build.sh --release
+- **Private by design**  
+  The speech model runs on your Mac. Puhe uses the network once, to download the model.
+- **Instant**  
+  A sentence is ready in well under a tenth of a second on Apple silicon, on the Neural Engine.
+- **25 languages, detected automatically**  
+  English, Finnish, Swedish, German, French, Spanish, Italian, Dutch, Polish, Portuguese, Ukrainian, Russian and 13 more European languages. No language switch.
+- **Works in every app**  
+  Text is pasted straight into the app you're using, or copied to the clipboard. Your previous clipboard comes back after pasting.
+- **Light**  
+  About 300 MB of memory with the model loaded. No Python, no runtime to install.
+- **Free and open**  
+  MIT-licensed. No subscription, no tracking, no analytics.
+
+## Install
+
+1. Download the latest `Puhe-<version>.dmg` from [Releases](https://github.com/digiveljet/Puhe/releases) and drag Puhe to Applications.
+2. Open Puhe. A short welcome screen asks for **microphone** and **Accessibility** access and downloads the speech model (about 470 MB, once).
+3. Hold **Fn** and speak. Let go, and the text is pasted or copied.
+
+Requires macOS 14 or later. Apple silicon is recommended.
+
+## Using Puhe
+
+| Action | How |
+|---|---|
+| Dictate | Hold **Fn**, speak, let go |
+| Toggle mode | Press the key once to start, again to stop (Settings → Mode) |
+| Cancel | **Esc** while recording or transcribing |
+| Another key | Right Option, Right Command or Right Control (Settings → Shortcut) |
+| Copy an earlier result | Menu bar icon → pick one of your last 10 transcriptions |
+
+A key chord such as Fn + ← or Right ⌘ + C never starts a recording, and very short taps are ignored.
+
+> [!TIP]
+> If Fn also opens the emoji picker or Apple Dictation, set **System Settings → Keyboard → Press Globe key to** "Do Nothing". Puhe's Settings window links you there.
+
+See [FEATURES.md](FEATURES.md) for everything Puhe does.
+
+## Privacy
+
+- Audio is recorded to a temporary file and deleted as soon as it is transcribed.
+- Only the text is kept: your last 50 transcriptions, on your Mac, until you clear them from the menu.
+- Microphone access is for hearing you. Accessibility access is for noticing the key in other apps and pasting for you. Nothing else.
+- The app's only network entitlement is used to download the model.
+
+The model and your history live in `~/Library/Application Support/Puhe/`; preferences are in `com.digiveljet.puhe`. To remove Puhe completely, delete the app, that folder and `defaults delete com.digiveljet.puhe`.
+
+## How it works
+
+```mermaid
+flowchart LR
+    K["Hold Fn"] --> R["AVAudioEngine<br>16 kHz mono WAV"]
+    R --> T["FluidAudio<br>Parakeet TDT 0.6B v3<br>Core ML · Neural Engine"]
+    T --> O{"Output"}
+    O -->|auto-paste| P["Active app"]
+    O -->|copy| C["Clipboard"]
+    T --> H["Local history"]
 ```
 
-## First Run
+Puhe is a Swift/SwiftUI menu bar app. Speech recognition runs in-process with [FluidAudio](https://github.com/FluidInference/FluidAudio), which runs NVIDIA's Parakeet TDT 0.6B v3 model as Core ML on the Apple Neural Engine. There is no server and no helper process.
 
-On first launch, Puhe will open a setup window that:
+## Build from source
 
-1. Creates a Python virtual environment
-2. Installs the speech recognition dependencies
-3. Downloads the model (~700 MB)
+You need macOS 14+ and **Xcode 26** or later (Swift 6.2). Nothing else.
 
-This only happens once. Subsequent launches start in a few seconds.
+```bash
+git clone https://github.com/digiveljet/Puhe.git
+cd Puhe
+./build.sh && open build/Puhe.app
+```
 
-## Settings
+| Command | What it does |
+|---|---|
+| `./build.sh` | Dev build (debug, ad-hoc signed) into `build/` |
+| `./build.sh --onboarding` | Dev build that shows the welcome screen on every launch |
+| `./build.sh --clean-user` | Delete the downloaded model to test first run |
+| `./build.sh --production` | Release build into `dist/`, signed with your Developer ID if you have one |
+| `./build.sh --release` | Production build, notarized, packed into a DMG (needs a Developer ID) |
+| `swift test` | Unit tests |
 
-Access settings from the menu bar icon:
+> [!IMPORTANT]
+> macOS ties Accessibility permission to the app's signature. An ad-hoc dev build gets a new signature on each build, so you may need to remove Puhe from **System Settings → Privacy & Security → Accessibility** and allow it again after rebuilding.
 
-- **Auto-paste** — automatically paste transcribed text into the active app (requires Accessibility permission)
+### Project layout
 
-## Tech Stack
+```
+Puhe/
+├── Sources/Puhe/
+│   ├── PuheApp.swift           App entry, menu bar, global key monitors
+│   ├── Models/                 App state, recording state machine, hotkey logic
+│   ├── Services/               Audio capture, speech engine, setup, overlay window
+│   ├── Views/                  SwiftUI: onboarding, settings, particle orb, theme
+│   └── Assets.xcassets/        App icon
+├── Tests/PuheTests/            Unit tests (hotkey state machine)
+├── Resources/                  Info.plist, entitlements, 1024 px icon
+├── scripts/                    App icon renderer
+├── docs/images/                README images
+└── build.sh                    Builds the .app bundle, signs, notarizes, packs the DMG
+```
 
-- **Swift / SwiftUI** — macOS app built with Swift Package Manager
-- **onnx-asr** — ONNX-based speech recognition (nemo-parakeet-tdt-0.6b, int8 quantized)
-- **AVAudioEngine** — Audio capture at 16kHz mono PCM
-- **Lottie** — Recording animation
+The app is built with Swift Package Manager; `build.sh` assembles the `.app` bundle by hand, so there is no Xcode project.
 
-## License
+## Contributing
 
-All rights reserved.
+Bug reports, fixes and ideas are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and [SECURITY.md](SECURITY.md) to report a security or privacy problem.
+
+## Credits and licences
+
+- Puhe is released under the [MIT License](LICENSE). © 2026 Digiveljet Oy.
+- Speech model: [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (CC-BY-4.0), via FluidInference's [Core ML conversion](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml).
+- [FluidAudio](https://github.com/FluidInference/FluidAudio) (Apache-2.0) runs the model.

@@ -1,17 +1,26 @@
 import Foundation
 import AVFoundation
+import CoreAudio
 
 @MainActor
 class AudioRecorderService {
     private var engine: AVAudioEngine?
     private var audioFile: AVAudioFile?
     private var tempFileURL: URL?
+    /// Called on the audio thread with the input level and its brightness, both 0...1.
+    var onLevel: (@Sendable (Float, Float) -> Void)?
 
-    func startRecording() throws {
+    /// `deviceUID` nil, or a device that is gone, records from the system default input.
+    func startRecording(deviceUID: String? = nil) throws {
         let engine = AVAudioEngine()
         self.engine = engine
 
         let inputNode = engine.inputNode
+        if let deviceUID, var id = Self.deviceID(forUID: deviceUID),
+           let unit = inputNode.audioUnit {
+            AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
+                                 &id, UInt32(MemoryLayout<AudioDeviceID>.size))
+        }
         let hardwareFormat = inputNode.outputFormat(forBus: 0)
 
         // Target: 16kHz mono PCM float32 for the transcription model
@@ -53,7 +62,8 @@ class AudioRecorderService {
             throw AudioError.converterError
         }
 
-        inputNode.installTap(onBus: 0, bufferSize: 4096, format: hardwareFormat) { buffer, _ in
+        let onLevel = self.onLevel
+        inputNode.installTap(onBus: 0, bufferSize: 1024, format: hardwareFormat) { buffer, _ in
             let frameCount = AVAudioFrameCount(
                 Double(buffer.frameLength) * targetFormat.sampleRate / hardwareFormat.sampleRate
             )
@@ -61,14 +71,24 @@ class AudioRecorderService {
                 return
             }
 
+            // Hand over each input buffer once; returning it again would duplicate audio.
+            var consumed = false
             var error: NSError?
             let status = converter.convert(to: convertedBuffer, error: &error) { _, outStatus in
+                if consumed {
+                    outStatus.pointee = .noDataNow
+                    return nil
+                }
+                consumed = true
                 outStatus.pointee = .haveData
                 return buffer
             }
 
-            if status == .haveData {
+            // .inputRanDry still carries frames (the resampler's latency), so write whatever came out.
+            if status != .error, convertedBuffer.frameLength > 0 {
                 try? audioFile.write(from: convertedBuffer)
+                let features = Self.features(of: convertedBuffer)
+                onLevel?(features.level, features.brightness)
             }
         }
 
@@ -76,18 +96,66 @@ class AudioRecorderService {
         try engine.start()
     }
 
+    struct InputDevice: Identifiable, Hashable {
+        let id: String
+        let name: String
+    }
+
+    static func inputDevices() -> [InputDevice] {
+        AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone, .external], mediaType: .audio, position: .unspecified)
+            .devices
+            .map { InputDevice(id: $0.uniqueID, name: $0.localizedName) }
+    }
+
+    private static func deviceID(forUID uid: String) -> AudioDeviceID? {
+        var cfUID = uid as CFString
+        var deviceID = AudioDeviceID(0)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyTranslateUIDToDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        let status = withUnsafeMutablePointer(to: &cfUID) { uidPointer in
+            AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address,
+                                       UInt32(MemoryLayout<CFString>.size), uidPointer, &size, &deviceID)
+        }
+        return status == noErr && deviceID != kAudioObjectUnknown ? deviceID : nil
+    }
+
+    /// `level`: RMS mapped from -50...0 dBFS to 0...1, which matches speech at a normal distance.
+    /// `brightness`: energy of the sample-to-sample difference (a cheap high-pass) relative to the signal:
+    /// near 0 for vowels, high for "s", "t" and "f". No FFT needed for an orb.
+    nonisolated static func features(of buffer: AVAudioPCMBuffer) -> (level: Float, brightness: Float) {
+        guard let samples = buffer.floatChannelData?[0], buffer.frameLength > 1 else { return (0, 0) }
+        let count = Int(buffer.frameLength)
+        var energy: Float = 0
+        var diffEnergy: Float = 0
+        var previous = samples[0]
+        for i in 0..<count {
+            let x = samples[i]
+            energy += x * x
+            diffEnergy += (x - previous) * (x - previous)
+            previous = x
+        }
+        let rms = (energy / Float(count)).squareRoot()
+        let db = 20 * log10(max(rms, 1e-7))
+        let level = min(max((db + 50) / 50, 0), 1)
+        // White noise gives a ratio of 2; a 4 kHz tone at 16 kHz also about 2; a 200 Hz vowel about 0.006.
+        let ratio = energy > 1e-9 ? min(1, (diffEnergy / energy / 2).squareRoot()) : 0
+        // A mic's noise floor between words is as "bright" as white noise, so only count it once there is speech.
+        let gate = min(max((level - 0.15) / 0.2, 0), 1)
+        return (level, ratio * gate * gate * (3 - 2 * gate))
+    }
+
+    /// Stops recording and hands the file to the caller, who must delete it.
     func stopRecording() -> URL? {
         engine?.inputNode.removeTap(onBus: 0)
         engine?.stop()
         engine = nil
         audioFile = nil
+        defer { tempFileURL = nil }
         return tempFileURL
-    }
-
-    func cleanupTempFile() {
-        guard let url = tempFileURL else { return }
-        try? FileManager.default.removeItem(at: url)
-        tempFileURL = nil
     }
 }
 

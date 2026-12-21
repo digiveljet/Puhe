@@ -1,10 +1,12 @@
 import Foundation
 import AppKit
+import AVFoundation
+import FluidAudio
+import ServiceManagement
+import os
 
 enum SetupPhase: Equatable {
     case notStarted
-    case creatingVenv
-    case installingDeps(progress: String)
     case downloadingModel(progress: String)
     case complete
     case failed(String)
@@ -12,8 +14,6 @@ enum SetupPhase: Equatable {
     var description: String {
         switch self {
         case .notStarted: "Ready to set up"
-        case .creatingVenv: "Creating Python environment..."
-        case .installingDeps(let progress): "Installing dependencies... \(progress)"
         case .downloadingModel(let progress): "Downloading model... \(progress)"
         case .complete: "Setup complete"
         case .failed(let error): "Setup failed: \(error)"
@@ -39,19 +39,49 @@ class AppState: ObservableObject {
     @Published var downloadProgressText: String?
     @Published var recordingState: RecordingState = .idle
     @Published var lastTranscription: TranscriptionResult?
-    @Published var transcriptionHistory: [TranscriptionResult] = []
+    @Published var transcriptionHistory: [TranscriptionResult] = AppState.loadHistory() {
+        didSet { saveHistory() }
+    }
     @Published var isTranscriptionEngineReady: Bool = false
+    @Published var engineError: String?
+    /// Technical detail of the last failed recording, transcription or setting, shown in Settings.
+    @Published var lastProblem: String?
     @Published var autoPasteEnabled: Bool = UserDefaults.standard.bool(forKey: "autoPasteEnabled") {
         didSet { UserDefaults.standard.set(autoPasteEnabled, forKey: "autoPasteEnabled") }
     }
     @Published var toggleMode: Bool = UserDefaults.standard.bool(forKey: "toggleMode") {
         didSet { UserDefaults.standard.set(toggleMode, forKey: "toggleMode") }
     }
-    @Published var pythonMemoryMB: Int?
+    @Published var hotkey: Hotkey = Hotkey(rawValue: UserDefaults.standard.string(forKey: "hotkey") ?? "") ?? .fn {
+        didSet { UserDefaults.standard.set(hotkey.rawValue, forKey: "hotkey") }
+    }
+    @Published var playSounds: Bool = UserDefaults.standard.bool(forKey: "playSounds") {
+        didSet { UserDefaults.standard.set(playSounds, forKey: "playSounds") }
+    }
+    /// nil means the system default input.
+    @Published var inputDeviceUID: String? = UserDefaults.standard.string(forKey: "inputDeviceUID") {
+        didSet { UserDefaults.standard.set(inputDeviceUID, forKey: "inputDeviceUID") }
+    }
+    @Published var audioLevel: Float = 0
+    @Published var audioBrightness: Float = 0
+    @Published private(set) var hasAccessibilityPermission = AXIsProcessTrusted()
+    @Published private(set) var microphonePermission = AVCaptureDevice.authorizationStatus(for: .audio)
 
-    private lazy var audioRecorder = AudioRecorderService()
-    private var recordingStartTime: Date?
-    private var memoryPollTimer: Timer?
+    private lazy var audioRecorder: AudioRecorderService = {
+        let recorder = AudioRecorderService()
+        recorder.onLevel = { level, brightness in
+            DispatchQueue.main.async {
+                AppState.shared.audioLevel = level
+                AppState.shared.audioBrightness = brightness
+            }
+        }
+        return recorder
+    }()
+    private(set) var recordingStartTime: Date?
+    private var hideTask: Task<Void, Never>?
+    private(set) var isStartingEngine = false
+    /// Bumped on cancel so a transcription that finishes afterwards is dropped.
+    private var transcriptionGeneration = 0
 
     static let appSupportURL: URL = {
         let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
@@ -60,82 +90,123 @@ class AppState: ObservableObject {
         return url
     }()
 
-    var venvURL: URL { Self.appSupportURL.appendingPathComponent("venv") }
-    var modelCacheURL: URL { Self.appSupportURL.appendingPathComponent("models") }
-
-    /// Bump this when Python dependencies change to force re-setup
-    static let setupVersion = "onnx-asr-1"
+    /// Bump to make everyone run setup again (e.g. when the model or engine changes).
+    static let setupVersion = "fluidaudio-parakeet-v3-1"
+    private static var setupMarkerURL: URL {
+        TranscriptionService.modelDirectory.deletingLastPathComponent().appendingPathComponent(".puhe-setup-version")
+    }
 
     func checkSetupStatus() {
-        let venvPython = venvURL.appendingPathComponent("bin/python3").path
-        let versionFile = venvURL.appendingPathComponent(".puhe-setup-version").path
+        let version = (try? String(contentsOf: Self.setupMarkerURL, encoding: .utf8))?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        isSetupComplete = version == Self.setupVersion && TranscriptionService.isModelDownloaded
+    }
 
-        guard FileManager.default.fileExists(atPath: venvPython),
-              let version = try? String(contentsOfFile: versionFile, encoding: .utf8),
-              version.trimmingCharacters(in: .whitespacesAndNewlines) == Self.setupVersion
-        else {
-            isSetupComplete = false
-            return
-        }
-
+    func markSetupComplete() throws {
+        try Self.setupVersion.write(to: Self.setupMarkerURL, atomically: true, encoding: .utf8)
+        setupPhase = .complete
         isSetupComplete = true
+        removeLegacyPythonEngine()
+    }
+
+    /// Versions before the native engine kept a Python venv and ONNX models here (about 900 MB). Nothing uses them now.
+    private func removeLegacyPythonEngine() {
+        for name in ["venv", "models"] {
+            try? FileManager.default.removeItem(at: Self.appSupportURL.appendingPathComponent(name))
+        }
+    }
+
+    /// Maps FluidAudio's download progress onto the onboarding step.
+    func applyDownloadProgress(_ progress: DownloadProgress) {
+        // Callbacks hop to the main actor on their own; a late one must not undo "complete" or "cancelled".
+        guard case .downloadingModel = setupPhase else { return }
+        switch progress.phase {
+        case .listing:
+            setupPhase = .downloadingModel(progress: "Checking files...")
+        case .downloading(let done, let total):
+            downloadProgress = progress.fractionCompleted
+            downloadProgressText = "file \(min(done + 1, total)) of \(total)"
+        case .compiling:
+            setupPhase = .downloadingModel(progress: "Preparing for this Mac...")
+            downloadProgress = nil
+        }
     }
 
     // MARK: - Transcription Engine
 
-    func startTranscriptionEngine() async {
-        TranscriptionService.shared.onProcessTerminated = { [weak self] in
-            self?.isTranscriptionEngineReady = false
-            self?.stopMemoryPolling()
-            self?.pythonMemoryMB = nil
+    /// Load or compile failures of model files that exist on disk.
+    private static func isDamagedModel(_ error: Error) -> Bool {
+        if error is AsrModelsError { return true }
+        switch error as? ASRError {
+        case .modelLoadFailed, .modelCompilationFailed, .encoderInstantiationFailed: return true
+        default: return false
         }
+    }
+
+    func startTranscriptionEngine() async {
+        guard !isStartingEngine, !isTranscriptionEngineReady else { return }
+        isStartingEngine = true
+        engineError = nil
+        defer { isStartingEngine = false }
 
         do {
-            try await TranscriptionService.shared.start(
-                venvURL: venvURL,
-                modelCacheURL: modelCacheURL
-            )
+            try await TranscriptionService.shared.start()
             isTranscriptionEngineReady = true
-            startMemoryPolling()
+        } catch where Self.isDamagedModel(error) {
+            // The files are there but won't load (damaged download, disk error): fetch them again in setup.
+            isTranscriptionEngineReady = false
+            try? FileManager.default.removeItem(at: TranscriptionService.modelDirectory)
+            try? FileManager.default.removeItem(at: Self.setupMarkerURL)
+            isSetupComplete = false
+            setupPhase = .notStarted
+            engineError = "The speech model was damaged. Download it again in Puhe settings."
+            NotificationCenter.default.post(name: .openSettings, object: nil)
         } catch {
             isTranscriptionEngineReady = false
-            recordingState = .error("Failed to start engine: \(error.localizedDescription)")
-        }
-    }
-
-    private func startMemoryPolling() {
-        stopMemoryPolling()
-        pollMemory()
-        memoryPollTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.pollMemory()
-            }
-        }
-    }
-
-    private func stopMemoryPolling() {
-        memoryPollTimer?.invalidate()
-        memoryPollTimer = nil
-    }
-
-    private func pollMemory() {
-        if let bytes = TranscriptionService.shared.pythonMemoryBytes() {
-            pythonMemoryMB = Int(bytes / (1024 * 1024))
-        } else {
-            pythonMemoryMB = nil
+            engineError = error.localizedDescription
         }
     }
 
     // MARK: - Recording
 
     func startRecording() {
-        guard isTranscriptionEngineReady else { return }
+        switch recordingState {
+        case .idle, .result, .error: break
+        case .recording, .transcribing: return
+        }
+
+        guard isTranscriptionEngineReady else {
+            if !isSetupComplete {
+                show(.error("Finish setup in Puhe settings first"), hideAfter: 3)
+                NotificationCenter.default.post(name: .openSettings, object: nil)
+            } else if isStartingEngine {
+                show(.error("Engine is still starting, try again in a moment"), hideAfter: 3)
+            } else {
+                show(.error("Engine stopped, restarting..."), hideAfter: 3)
+                Task { await startTranscriptionEngine() }
+            }
+            return
+        }
+
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized:
+            break
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .audio) { _ in }
+            return
+        default:
+            show(.error("Microphone access is off. Turn it on in System Settings."), hideAfter: 4)
+            return
+        }
+
         do {
-            try audioRecorder.startRecording()
+            try audioRecorder.startRecording(deviceUID: inputDeviceUID)
             recordingStartTime = Date()
-            recordingState = .recording
+            show(.recording)
+            playSound("Tink")
         } catch {
-            recordingState = .error("Recording failed: \(error.localizedDescription)")
+            report("Recording failed: \(error.localizedDescription)")
+            show(.error("Couldn't start the microphone. Check Input in Puhe settings."), hideAfter: 4)
         }
     }
 
@@ -145,52 +216,154 @@ class AppState: ObservableObject {
         let duration = recordingStartTime.map { Date().timeIntervalSince($0) } ?? 0
         let audioURL = audioRecorder.stopRecording()
         recordingStartTime = nil
+        audioLevel = 0
+        audioBrightness = 0
 
         // Ignore very short presses — the model crashes on empty audio
-        guard duration >= 0.3 else {
-            audioRecorder.cleanupTempFile()
-            recordingState = .idle
+        guard let audioURL, duration >= 0.3 else {
+            audioURL.map { try? FileManager.default.removeItem(at: $0) }
+            show(.idle)
             return
         }
 
-        recordingState = .transcribing
+        show(.transcribing)
+        playSound("Pop")
+        let generation = transcriptionGeneration
 
         Task {
-            defer { audioRecorder.cleanupTempFile() }
-
-            guard let audioURL else {
-                recordingState = .error("No audio recorded")
-                return
-            }
+            defer { try? FileManager.default.removeItem(at: audioURL) }
 
             do {
                 let result = try await TranscriptionService.shared.transcribe(audioPath: audioURL.path)
+                guard generation == transcriptionGeneration else { return }
+                guard !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    show(.error("No speech heard. Check your microphone and try again."), hideAfter: 3)
+                    return
+                }
                 lastTranscription = result
                 transcriptionHistory.insert(result, at: 0)
-                recordingState = .result(result.text)
+                show(.result(result.text), hideAfter: 2)
 
-                // Copy to clipboard
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(result.text, forType: .string)
-
-                // Auto-paste if enabled
-                if autoPasteEnabled {
-                    simulatePaste()
+                if autoPasteEnabled && hasAccessibilityPermission {
+                    pasteKeepingClipboard(result.text)
+                } else {
+                    copyToClipboard(result.text)
                 }
-
-                // Auto-hide after 2 seconds
-                try? await Task.sleep(for: .seconds(2))
-                recordingState = .idle
-            } catch TranscriptionError.notReady {
-                isTranscriptionEngineReady = false
-                recordingState = .error("Engine stopped — restarting...")
-                await startTranscriptionEngine()
-                if isTranscriptionEngineReady {
-                    recordingState = .idle
-                }
+            } catch ASRError.invalidAudioData {
+                // Under FluidAudio's 0.3 s of samples (mic start-up eats into a short press): a stray tap.
+                guard generation == transcriptionGeneration else { return }
+                show(.idle)
             } catch {
-                recordingState = .error("Transcription failed: \(error.localizedDescription)")
+                // A cancelled request must not touch the overlay of whatever the user is doing now.
+                guard generation == transcriptionGeneration else { return }
+                // The overlay can't be clicked, so say what to do; the technical detail lives in Settings.
+                if let error = error as? TranscriptionError, error.needsEngineRestart {
+                    show(.error("Speech engine restarting. Try again shortly."), hideAfter: 4)
+                    await startTranscriptionEngine()
+                } else {
+                    report("Transcription failed: \(error.localizedDescription)")
+                    show(.error("Couldn't transcribe that. Try again."), hideAfter: 4)
+                }
             }
+        }
+    }
+
+    /// Esc, or the hotkey used as part of a key chord: drop the recording or its pending result.
+    func cancelRecording() {
+        switch recordingState {
+        case .recording:
+            audioRecorder.stopRecording().map { try? FileManager.default.removeItem(at: $0) }
+            recordingStartTime = nil
+            audioLevel = 0
+            audioBrightness = 0
+            show(.idle)
+        case .transcribing:
+            transcriptionGeneration += 1
+            show(.idle)
+        case .idle, .result, .error:
+            break
+        }
+    }
+
+    private func playSound(_ name: String) {
+        guard playSounds, let sound = NSSound(named: name) else { return }
+        sound.volume = 0.35
+        sound.play()
+    }
+
+    private static let log = Logger(subsystem: "com.digiveljet.puhe", category: "app")
+
+    /// Logs a failure (visible in Console.app) and keeps it for Settings.
+    private func report(_ detail: String) {
+        Self.log.error("\(detail, privacy: .public)")
+        lastProblem = detail
+    }
+
+    /// Sets the overlay state. A pending auto-hide is cancelled so it can't hide a newer state.
+    private func show(_ state: RecordingState, hideAfter seconds: Double? = nil) {
+        hideTask?.cancel()
+        hideTask = nil
+        recordingState = state
+        guard let seconds else { return }
+        hideTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            self?.recordingState = .idle
+        }
+    }
+
+    // MARK: - History
+
+    private static let historyLimit = 50
+    private static var historyURL: URL { appSupportURL.appendingPathComponent("history.json") }
+
+    private static func loadHistory() -> [TranscriptionResult] {
+        guard let data = try? Data(contentsOf: historyURL) else { return [] }
+        return (try? JSONDecoder().decode([TranscriptionResult].self, from: data)) ?? []
+    }
+
+    private func saveHistory() {
+        // Assigning inside didSet doesn't re-run didSet, so trim and save in one pass.
+        if transcriptionHistory.count > Self.historyLimit {
+            transcriptionHistory.removeLast(transcriptionHistory.count - Self.historyLimit)
+        }
+        if let data = try? JSONEncoder().encode(transcriptionHistory) {
+            try? data.write(to: Self.historyURL, options: .atomic)
+        }
+    }
+
+    func clearHistory() {
+        transcriptionHistory = []
+        lastTranscription = nil
+    }
+
+    // MARK: - Clipboard
+
+    func copyToClipboard(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    /// Pastes `text` into the front app, then puts back whatever the user had copied before.
+    private func pasteKeepingClipboard(_ text: String) {
+        let pasteboard = NSPasteboard.general
+        let saved: [NSPasteboardItem] = (pasteboard.pasteboardItems ?? []).map { item in
+            let copy = NSPasteboardItem()
+            for type in item.types {
+                if let data = item.data(forType: type) { copy.setData(data, forType: type) }
+            }
+            return copy
+        }
+
+        copyToClipboard(text)
+        let ourChange = pasteboard.changeCount
+        simulatePaste()
+
+        // Slow apps read the clipboard a while after the keystroke arrives.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            guard pasteboard.changeCount == ourChange, !saved.isEmpty else { return }
+            pasteboard.clearContents()
+            pasteboard.writeObjects(saved)
         }
     }
 
@@ -210,12 +383,53 @@ class AppState: ObservableObject {
         }
     }
 
-    var hasAccessibilityPermission: Bool {
-        AXIsProcessTrusted()
+    // MARK: - Permissions and system settings
+
+    /// macOS has no change notification for these, so the app polls.
+    func refreshPermissions() {
+        let accessibility = AXIsProcessTrusted()
+        if accessibility != hasAccessibilityPermission { hasAccessibilityPermission = accessibility }
+        let microphone = AVCaptureDevice.authorizationStatus(for: .audio)
+        if microphone != microphonePermission { microphonePermission = microphone }
     }
 
     func requestAccessibilityPermission() {
         let options = [kAXTrustedCheckOptionPrompt.takeRetainedValue(): true] as CFDictionary
         AXIsProcessTrustedWithOptions(options)
+    }
+
+    func requestMicrophonePermission() {
+        if microphonePermission == .notDetermined {
+            AVCaptureDevice.requestAccess(for: .audio) { _ in
+                Task { @MainActor in AppState.shared.refreshPermissions() }
+            }
+        } else {
+            Self.openSystemSettings("com.apple.preference.security?Privacy_Microphone")
+        }
+    }
+
+    /// True when the Globe key also triggers a system action (emoji, dictation, input source).
+    var globeKeyHasSystemAction: Bool {
+        let value = UserDefaults(suiteName: "com.apple.HIToolbox")?.object(forKey: "AppleFnUsageType") as? Int
+        return value != 0
+    }
+
+    var launchAtLogin: Bool {
+        get { SMAppService.mainApp.status == .enabled }
+        set {
+            objectWillChange.send()
+            do {
+                if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            } catch {
+                report("Open at Login failed: \(error.localizedDescription)")
+                show(.error("Couldn't change Open at Login. Add Puhe in System Settings › Login Items."), hideAfter: 4)
+            }
+        }
+    }
+
+    static func openSystemSettings(_ pane: String) {
+        if let url = URL(string: "x-apple.systempreferences:\(pane)") {
+            NSWorkspace.shared.open(url)
+        }
     }
 }
