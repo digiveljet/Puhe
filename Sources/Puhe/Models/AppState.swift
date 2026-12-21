@@ -395,17 +395,38 @@ class AppState: ObservableObject {
 
     func requestAccessibilityPermission() {
         let options = [kAXTrustedCheckOptionPrompt.takeRetainedValue(): true] as CFDictionary
-        AXIsProcessTrustedWithOptions(options)
+        // The prompt only appears while Puhe has no Accessibility entry yet; otherwise the call does nothing.
+        if !AXIsProcessTrustedWithOptions(options) {
+            Self.openSystemSettings("com.apple.preference.security?Privacy_Accessibility")
+        }
     }
+
+    private weak var windowBeforePrompt: NSWindow?
 
     func requestMicrophonePermission() {
         if microphonePermission == .notDetermined {
+            windowBeforePrompt = NSApp.keyWindow
             AVCaptureDevice.requestAccess(for: .audio) { _ in
-                Task { @MainActor in AppState.shared.refreshPermissions() }
+                Task { @MainActor in
+                    AppState.shared.refreshPermissions()
+                    await AppState.shared.raiseWindowAfterPrompt()
+                }
             }
         } else {
             Self.openSystemSettings("com.apple.preference.security?Privacy_Microphone")
         }
+    }
+
+    /// The system prompt hands focus back to the previously active app, not to a menu bar app.
+    /// The answer arrives while the prompt is still closing, so wait for it to finish before raising.
+    private func raiseWindowAfterPrompt() async {
+        try? await Task.sleep(for: .milliseconds(500))
+        guard let window = windowBeforePrompt, window.isVisible else { return }
+        NSApp.activate(ignoringOtherApps: true)
+        // Activation is cooperative on macOS 14+ and can be refused, so also raise the window itself.
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+        Self.log.info("Raised window after microphone prompt; app active: \(NSApp.isActive)")
     }
 
     /// True when the Globe key also triggers a system action (emoji, dictation, input source).
