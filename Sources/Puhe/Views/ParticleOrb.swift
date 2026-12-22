@@ -132,11 +132,13 @@ final class OrbModel {
                                        width: radius * 3.5, height: radius * 3.5)),
                 with: .radialGradient(Gradient(colors: [night.opacity(0.42), night.opacity(0.14), .clear]),
                                       center: center, startRadius: radius * 0.2, endRadius: radius * 1.75))
-        // Inner light that breathes with the voice.
-        gc.fill(Path(ellipseIn: CGRect(x: center.x - radius * 1.3, y: center.y - radius * 1.3,
-                                       width: radius * 2.6, height: radius * 2.6)),
-                with: .radialGradient(Gradient(colors: [Color(red: 0.5, green: 0.32, blue: 1).opacity(0.2 + 0.28 * energy), .clear]),
-                                      center: center, startRadius: 0, endRadius: radius * 1.3))
+        // Plasma that flows and flares with the voice; it fades to nothing before the canvas edge.
+        let plasmaRadius = min(radius * 1.55, min(size.width, size.height) / 2)
+        if let plasma = Self.plasma(side: Int(plasmaRadius), phase: morph * 0.22, energy: energy) {
+            gc.draw(Image(decorative: plasma, scale: 1).interpolation(.high),
+                    in: CGRect(x: center.x - plasmaRadius, y: center.y - plasmaRadius,
+                               width: plasmaRadius * 2, height: plasmaRadius * 2))
+        }
 
         // Slow lobes: low-order waves over the sphere whose depth follows loudness; finer ripples follow brightness.
         let lobe = 0.03 + 0.38 * energy
@@ -218,6 +220,57 @@ final class OrbModel {
             }
             gc.fill(Path(ellipseIn: d.rect), with: .color(d.color))
         }
+    }
+
+    /// Glowing filaments from sine waves folded into each other. Computed at a quarter of the Retina
+    /// resolution and scaled up: it is soft anyway, and it keeps the frame cheap.
+    private static func plasma(side: Int, phase: Double, energy: Double) -> CGImage? {
+        guard side > 1 else { return nil }
+        let folds: [(k: Double, fold: Double)] = [(1, 0.5), (2, 0.183), (3, 0.102)]
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        for row in 0..<side {
+            for column in 0..<side {
+                let u = (Double(column) + 0.5) / Double(side) * 2 - 1
+                let v = (Double(row) + 0.5) / Double(side) * 2 - 1
+                let r = (u * u + v * v).squareRoot()
+                guard r < 1 else { continue }
+
+                // Bulge the field as if it wrapped a ball, then fold it so straight waves curl into tendrils.
+                let bulge = 2.5 * (1 + 0.5 * r * r)
+                var x = u * bulge, y = v * bulge
+                for (k, fold) in folds {
+                    x += fold * sin(1.7 * k * y + phase * (0.9 + 0.23 * k) + 1.3 * k)
+                    y += fold * sin(1.7 * k * x - phase * (0.7 + 0.19 * k) + 2.1 * k)
+                }
+                let ridgeA = 1 - abs(sin(1.7 * x + 0.9 * y + phase * 0.6))
+                let ridgeB = 1 - abs(sin(2.2 * y - 1.3 * x - phase * 0.45))
+                // Arcs flare and die out along their length instead of being even lines.
+                let flareA = 0.5 + 0.5 * sin(2.3 * v + 1.4 * x + phase * 0.8)
+                let flareB = 0.5 + 0.5 * sin(2.6 * u - 1.2 * y - phase * 0.7)
+                let filament = pow(ridgeA, 9) * (0.2 + flareA) + pow(ridgeB, 11) * (0.15 + 0.85 * flareB)
+                let gas = 0.68 + 0.32 * sin(x + 0.7 * y - phase * 0.3)
+
+                let rim = 1 - r
+                let falloff = rim * rim * (3 - 2 * rim)
+                // The core stays dark: light gathers around it.
+                let core = 0.45 + 0.55 * min(1, r / 0.4)
+                let glow = (0.22 + 0.2 * energy) * gas + (0.6 + 0.3 * energy) * filament
+                let alpha = min(0.92, glow * falloff * core * 1.5)
+
+                let hue = 0.38 + 0.17 * sin(0.8 * x - 0.6 * y + phase * 0.2) + 0.05 * filament
+                let heat = min(0.35, 0.3 * filament * filament)
+                let base = color(at: hue - floor(hue))
+                let rgb = base + (SIMD3(0.93, 0.86, 1) - base) * heat
+                let offset = (row * side + column) * 4
+                for channel in 0..<3 { pixels[offset + channel] = UInt8(rgb[channel] * alpha * 255) }
+                pixels[offset + 3] = UInt8(alpha * 255)
+            }
+        }
+        guard let data = CGDataProvider(data: Data(pixels) as CFData),
+              let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        return CGImage(width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: side * 4,
+                       space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                       provider: data, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 
     private static func color(at hue: Double) -> SIMD3<Double> {

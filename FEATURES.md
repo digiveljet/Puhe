@@ -21,6 +21,7 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 - Choose which microphone to use, or follow the system default.
 - Very short taps are ignored, so a stray key press doesn't start a transcription.
 - A glowing orb of drifting particles rises above the Dock while you speak. It breathes calmly with your voice, with a timer under it, so you know Puhe hears you without it pulling your attention.
+- Behind the particles, electric plasma in blue, violet and magenta curls and flares, and flows faster while you speak.
 - When it's done, the orb fades and the start of your text appears, with whether it was copied or pasted.
 - The orb never covers what you're typing into and ignores mouse clicks. It holds still with Reduce Motion.
 - Puhe recognises 25 European languages, including English and Finnish, and detects the language automatically.

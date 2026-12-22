@@ -39,7 +39,7 @@ Private, free and open. Speech recognition runs entirely on the user's Mac: no a
 
 - Name: Puhe (Finnish for "speech").
 - The user has made Linear.app's visual style binding for the app's windows and overlay, always in dark appearance.
-- The recording orb is a glowing sphere of particles in the app icon's colours (cyan, blue, violet, magenta, coral) with a dark core, no white centre; the user wants it mysterious. The recording timer must be visible next to it.
+- The recording orb is a glowing sphere of particles in the app icon's colours (cyan, blue, violet, magenta, coral) over flowing plasma, with a dark core, no white centre; the user wants it mysterious. The recording timer must be visible next to it.
 - App icon: the particle orb itself on a deep indigo tile, rendered from the overlay's drawing code (`./scripts/make-icon.sh`). The menu bar shows a very simple shaded orb. (The earlier gradient speech-bubble artwork is archived in Arkisto.)
 
 ## Evidence on Hand
