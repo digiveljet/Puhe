@@ -149,6 +149,12 @@ echo "Creating app bundle..."
 # Copy the executable from SPM build directory
 cp .build/$BUILD_CONFIG/$APP_NAME "$MACOS_DIR/$APP_NAME"
 
+# Sparkle (auto-update); the binary's rpath points at Contents/Frameworks
+SPARKLE_FW="$CONTENTS_DIR/Frameworks/Sparkle.framework"
+mkdir -p "$CONTENTS_DIR/Frameworks"
+ditto ".build/$BUILD_CONFIG/Sparkle.framework" "$SPARKLE_FW"
+SPARKLE_BIN=".build/artifacts/sparkle/Sparkle/bin"
+
 echo "Copying resources..."
 
 # Copy Info.plist
@@ -180,6 +186,13 @@ if [ "$PRODUCTION_BUILD" = true ]; then
 
     if [ -n "$SIGNING_IDENTITY" ]; then
         echo "  Using identity: $SIGNING_IDENTITY"
+
+        # Hardened runtime only loads frameworks from the same team, so re-sign Sparkle inside out first.
+        echo "  Signing Sparkle..."
+        for item in XPCServices/Installer.xpc XPCServices/Downloader.xpc Autoupdate Updater.app; do
+            codesign -s "$SIGNING_IDENTITY" -f --options runtime --preserve-metadata=entitlements "$SPARKLE_FW/Versions/B/$item"
+        done
+        codesign -s "$SIGNING_IDENTITY" -f --options runtime "$SPARKLE_FW"
 
         # Sign the main app with hardened runtime and entitlements
         echo "  Signing app bundle..."
@@ -255,6 +268,11 @@ if [ "$CREATE_DMG" = true ]; then
 
     rm -rf "$DMG_STAGING"
 
+    if [[ "$SIGNING_IDENTITY" == *"Developer ID"* ]]; then
+        echo "  Signing DMG..."
+        codesign -s "$SIGNING_IDENTITY" --timestamp "$DMG_PATH"
+    fi
+
     # Notarize DMG
     if [ "$NOTARIZE" = true ] && [[ "$SIGNING_IDENTITY" == *"Developer ID"* ]]; then
         echo "  Notarizing DMG..."
@@ -266,6 +284,19 @@ if [ "$CREATE_DMG" = true ]; then
             echo "  DMG notarization failed"
             exit 1
         fi
+
+        # The app reads appcast.xml from the latest GitHub release (SUFeedURL), so upload it with the DMG.
+        echo "  Generating appcast..."
+        APPCAST_DIR="$BUILD_DIR/appcast"
+        rm -rf "$APPCAST_DIR"
+        mkdir -p "$APPCAST_DIR"
+        cp "$DMG_PATH" "$APPCAST_DIR/"
+        "$SPARKLE_BIN/generate_appcast" --account puhe \
+            --download-url-prefix "https://github.com/digiveljet/Puhe/releases/download/v$APP_VERSION/" \
+            --link "https://github.com/digiveljet/Puhe" "$APPCAST_DIR"
+        mv "$APPCAST_DIR/appcast.xml" "$BUILD_DIR/appcast.xml"
+        rm -rf "$APPCAST_DIR"
+        echo "  Appcast: $BUILD_DIR/appcast.xml"
     fi
 
     DMG_SIZE=$(du -h "$DMG_PATH" | cut -f1)
@@ -293,6 +324,9 @@ if [ "$PRODUCTION_BUILD" = true ] && [ "$NOTARIZE" = true ] && [ "$CREATE_DMG" =
     echo "Release build complete!"
     echo "  App: $APP_DIR"
     echo "  DMG: $BUILD_DIR/$APP_NAME-$FINAL_VERSION.dmg"
+    echo ""
+    echo "Publish (after committing Info.plist and tagging v$FINAL_VERSION):"
+    echo "  gh release create v$FINAL_VERSION $BUILD_DIR/$APP_NAME-$FINAL_VERSION.dmg $BUILD_DIR/appcast.xml"
 elif [ "$PRODUCTION_BUILD" = true ]; then
     echo "Production build complete!"
     echo "  App: $APP_DIR"

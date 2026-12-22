@@ -34,9 +34,16 @@ struct PuheApp: App {
 struct MenuBarMenu: View {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var appState = AppState.shared
+    @ObservedObject private var updater = UpdaterService.shared
 
     var body: some View {
         Text(statusText)
+
+        if let version = updater.pendingVersion {
+            Button("Install Update \(version)…") {
+                updater.checkForUpdates()
+            }
+        }
 
         if !appState.transcriptionHistory.isEmpty {
             Divider()
@@ -57,6 +64,9 @@ struct MenuBarMenu: View {
             openSettingsWindow()
         }
         .keyboardShortcut(",", modifiers: .command)
+        Button("Check for Updates…") {
+            updater.checkForUpdates()
+        }
         Button("Quit Puhe") {
             NSApplication.shared.terminate(nil)
         }
@@ -118,6 +128,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let appState = AppState.shared
+        _ = UpdaterService.shared
 
         appState.checkSetupStatus()
         if appState.isSetupComplete {

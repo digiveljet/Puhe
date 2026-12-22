@@ -52,11 +52,18 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 - If the microphone is blocked, Puhe tells you instead of transcribing silence.
 - Settings show whether the engine is ready, how much memory it uses, and a Restart button if it failed.
 
+## Updates
+
+- Puhe checks GitHub for a new version once a day, after asking you once whether it may.
+- When there's a new version, Puhe downloads it, checks its signature, installs it and restarts itself, all with one click.
+- A check that finds an update while you're working doesn't pop up a window: "Install Update…" appears in the menu bar menu instead.
+- "Check for Updates…" in the menu bar menu, and a switch in Settings to turn automatic checks off.
+
 ## Privacy
 
 - All speech recognition runs on your Mac. Audio never leaves your computer.
 - Recordings are deleted as soon as they are transcribed. Only the text is kept, in your history, until you clear it.
-- No account, no tracking, no analytics.
+- No account, no tracking, no analytics. An update check sends only Puhe's version number.
 
 ## Open source
 

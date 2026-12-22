@@ -39,6 +39,7 @@ The build uses Swift Package Manager (`swift build`), then assembles a .app bund
 - `PuheApp.swift` — App entry point. Menu bar extra (status, recent history) and settings window. `AppDelegate` installs global + local `flagsChanged`/`keyDown` monitors and feeds them to `HotkeyTracker` (`Models/Hotkey.swift`, pure and unit-tested). Global key monitors need Accessibility trust, so they are reinstalled when trust is granted. Permissions are polled every 1.5 s.
 - `Views/OnboardingView.swift` — first-run steps (mic, Accessibility, model download, try it); `onboardingComplete` in UserDefaults. `Views/ContentView.swift` — routing plus the grouped `SettingsView`.
 - `AppState` — Singleton (`AppState.shared`) that owns all app state: setup status, recording state machine, transcription history, user preferences. Uses `@Published` properties with `ObservableObject`.
+- `UpdaterService` — Sparkle 2 (`SPUStandardUpdaterController`). Feed: `SUFeedURL` = `releases/latest/download/appcast.xml` on GitHub, so each release must carry `appcast.xml`. Scheduled checks that find an update while the app isn't in focus don't open a window; they set `pendingVersion`, which adds "Install Update…" to the menu bar menu.
 - `TranscriptionService` — Singleton around FluidAudio's `AsrManager` (an actor): `downloadModel(progress:)`, `start()` (load; first load compiles for the Neural Engine), `transcribe(audioPath:)`, `shutdown()`. Model lives in `Application Support/Puhe/engine/parakeet-tdt-0.6b-v3/`.
 - `AudioRecorderService` — Records via `AVAudioEngine`, converts to 16kHz mono 16-bit PCM WAV for the transcription model.
 - `SetupService` — First-run setup: downloads the model with progress (cancellable), writes the setup marker, starts the engine. `AppState.markSetupComplete()` also deletes the old Python engine's `venv/` and `models/` folders.
@@ -62,6 +63,14 @@ The build uses Swift Package Manager (`swift build`), then assembles a .app bund
 
 - **FluidAudio** (SPM, pinned `exact: 0.18.7`, `traits: []` = ASR only) — speech recognition. Needs swift-tools 6.2; the package keeps Swift 5 language mode. SwiftPM's resource bundle is never copied into the .app, so don't use `Bundle.module`; copy assets in `build.sh` and load from `Bundle.main`.
 
+- **Sparkle** (SPM, pinned `exact: 2.11.0`) — updates. `build.sh` copies `Sparkle.framework` into `Contents/Frameworks` (rpath set in `Package.swift`) and, for production, re-signs its XPC services, `Autoupdate`, `Updater.app` and the framework with the Developer ID before the app. Updates are EdDSA-signed with the key in the login keychain under account `puhe` (`generate_keys --account puhe`); its public half is `SUPublicEDKey` in `Info.plist`. Losing that key means existing installs can't update: back it up with `generate_keys --account puhe -x <file>`.
+
+## Releasing
+
+1. On `main`: `./build.sh --release` (bumps the version, signs, notarizes the app and DMG, writes `dist/appcast.xml`).
+2. Commit `Resources/Info.plist`, tag `v<version>` (annotated), push `main` and the tag.
+3. `gh release create v<version> dist/Puhe-<version>.dmg dist/appcast.xml` — the appcast must be on the latest release or installed apps won't see the update.
+
 ## Entitlements
 
-Audio input and network client (model download) only.
+Audio input and network client (model download, update checks) only. Not sandboxed.

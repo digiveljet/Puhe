@@ -33,7 +33,7 @@ Private, free and open. Speech recognition runs entirely on the user's Mac: no a
 - 25 European languages, detected automatically.
 - Requires microphone and Accessibility permissions (Accessibility is needed for the global hotkey and for pasting).
 - History of the last 50 transcriptions is kept locally; recordings are deleted after transcription.
-- Undecided: signed public releases (none published yet).
+- Released as a signed, notarized DMG on GitHub; installed copies update themselves with Sparkle.
 
 ## Brand Commitments
 

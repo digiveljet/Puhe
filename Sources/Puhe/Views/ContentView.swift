@@ -28,6 +28,7 @@ struct ContentView: View {
 
 struct SettingsView: View {
     @EnvironmentObject var appState: AppState
+    @ObservedObject private var updater = UpdaterService.shared
     @State private var devices: [AudioRecorderService.InputDevice] = []
 
     var body: some View {
@@ -242,6 +243,14 @@ struct SettingsView: View {
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .controlSize(.small)
+                }
+                PanelDivider()
+                SettingRow(title: "Check for updates automatically",
+                           detail: "Asks GitHub once a day. Sends no audio or text.") {
+                    Toggle("Check for updates automatically", isOn: $updater.automaticallyChecks)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
                 }
             }
         }

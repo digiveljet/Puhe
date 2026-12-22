@@ -24,7 +24,7 @@ Speech recognition runs entirely on your Mac: no account, no cloud, no audio lea
 ## Why Puhe
 
 - **Private by design**  
-  The speech model runs on your Mac. Puhe uses the network once, to download the model.
+  The speech model runs on your Mac. Puhe only goes online to download the model and, if you allow it, to check for updates.
 - **Instant**  
   A sentence is ready in well under a tenth of a second on Apple silicon, on the Neural Engine.
 - **25 languages, detected automatically**  
@@ -66,7 +66,7 @@ See [FEATURES.md](FEATURES.md) for everything Puhe does.
 - Audio is recorded to a temporary file and deleted as soon as it is transcribed.
 - Only the text is kept: your last 50 transcriptions, on your Mac, until you clear them from the menu.
 - Microphone access is for hearing you. Accessibility access is for noticing the key in other apps and pasting for you. Nothing else.
-- The app's only network entitlement is used to download the model.
+- Network access is used for two things only: downloading the model, and checking GitHub for a new version once a day if you allow it. An update check sends only Puhe's version number (and, like any web request, your IP address reaches GitHub), never audio or text.
 
 The model and your history live in `~/Library/Application Support/Puhe/`; preferences are in `com.digiveljet.puhe`. To remove Puhe completely, delete the app, that folder and `defaults delete com.digiveljet.puhe`.
 
@@ -134,3 +134,4 @@ Bug reports, fixes and ideas are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md
 - Puhe is released under the [MIT License](LICENSE). © 2026 Digiveljet Oy.
 - Speech model: [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (CC-BY-4.0), via FluidInference's [Core ML conversion](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml).
 - [FluidAudio](https://github.com/FluidInference/FluidAudio) (Apache-2.0) runs the model.
+- [Sparkle](https://sparkle-project.org) (MIT) installs updates.
