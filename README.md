@@ -39,7 +39,7 @@ Speech recognition runs entirely on your Mac: no account, no cloud, no audio lea
 ## Install
 
 1. Download the latest `Puhe-<version>.dmg` from [Releases](https://github.com/digiveljet/Puhe/releases) and drag Puhe to Applications.
-2. Open Puhe. A short welcome screen asks for **microphone** and **Accessibility** access (**System & App Protection Override** on macOS 27) and downloads the speech model (about 470 MB, once).
+2. Open Puhe. A short welcome screen asks for **microphone** and **Accessibility** access (**System & App Protection Override** on macOS 27.3 and later) and downloads the speech model (about 470 MB, once).
 3. Hold **Fn** and speak. Let go, and the text is pasted or copied.
 
 Requires macOS 14 or later. Apple silicon is recommended.
@@ -104,7 +104,7 @@ cd Puhe
 | `swift test` | Unit tests |
 
 > [!IMPORTANT]
-> macOS ties Accessibility permission to the app's signature. An ad-hoc dev build gets a new signature on each build, so you may need to remove Puhe from **System Settings → Privacy & Security → Accessibility** (**System & App Protection Override** on macOS 27) and allow it again after rebuilding.
+> macOS ties Accessibility permission to the app's signature. An ad-hoc dev build gets a new signature on each build, so you may need to remove Puhe from **System Settings → Privacy & Security → Accessibility** (**System & App Protection Override** on macOS 27.3 and later) and allow it again after rebuilding.
 
 ### Project layout
 

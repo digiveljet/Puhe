@@ -393,9 +393,9 @@ class AppState: ObservableObject {
         if microphone != microphonePermission { microphonePermission = microphone }
     }
 
-    /// macOS 27 renamed the Accessibility privacy pane; the permission itself is the same.
+    /// macOS 27.3 renamed the Accessibility privacy pane; the permission itself is the same.
     static let accessibilityPaneName = ProcessInfo.processInfo.isOperatingSystemAtLeast(
-        OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0)
+        OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)
     ) ? "System & App Protection Override" : "Accessibility"
 
     func requestAccessibilityPermission() {
