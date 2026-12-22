@@ -42,7 +42,7 @@ Speech recognition runs entirely on your Mac: no account, no cloud, no audio lea
 2. Open Puhe. A short welcome screen asks for **microphone** and **Accessibility** access (**System & App Protection Override** on macOS 27.3 and later) and downloads the speech model (about 470 MB, once).
 3. Hold **Fn** and speak. Let go, and the text is pasted or copied.
 
-Requires macOS 14 or later. Apple silicon is recommended.
+Requires a Mac with Apple silicon (M1 or later) and macOS 14 or later.
 
 ## Using Puhe
 
