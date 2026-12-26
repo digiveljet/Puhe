@@ -162,7 +162,8 @@ cp Resources/Info.plist "$CONTENTS_DIR/Info.plist"
 
 # Compile Asset Catalog
 echo "Compiling assets..."
-xcrun actool Sources/Puhe/Assets.xcassets --compile "$RESOURCES_DIR" --platform macosx --minimum-deployment-target 14.0 --app-icon AppIcon --output-partial-info-plist "$BUILD_DIR/assetcatalog_generated_info.plist"
+# Absolute paths: actool's shared helper resolves relative ones against the project that started it.
+xcrun actool "$PWD/Sources/Puhe/Assets.xcassets" --compile "$PWD/$RESOURCES_DIR" --platform macosx --minimum-deployment-target 14.0 --app-icon AppIcon --output-partial-info-plist "$PWD/$BUILD_DIR/assetcatalog_generated_info.plist"
 
 # Set proper permissions
 chmod +x "$MACOS_DIR/$APP_NAME"

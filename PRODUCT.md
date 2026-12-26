@@ -31,6 +31,7 @@ Private, free and open. Speech recognition runs entirely on the user's Mac: no a
 
 - Model: NVIDIA Parakeet TDT 0.6B v3 (CC-BY-4.0) as Core ML, run in-process by FluidAudio on the Neural Engine. No Python. Parakeet is the only model (decided 2026-12-20: no other models, no Python ML).
 - 25 European languages, detected automatically.
+- Personal dictionary: words the model listens for and spells the user's way, with optional replacements. Inflected Finnish forms ("arkistoon") are recognised but keep the model's capitalisation.
 - Requires microphone and Accessibility permissions (Accessibility is needed for the global hotkey and for pasting).
 - History of the last 50 transcriptions is kept locally; recordings are deleted after transcription.
 - Released as a signed, notarized DMG on GitHub; installed copies update themselves with Sparkle.

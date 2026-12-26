@@ -37,12 +37,13 @@ final class TranscriptionService {
         self.manager = manager
     }
 
-    func transcribe(audioPath: String) async throws -> TranscriptionResult {
+    func transcribe(audioPath: String, dictionary: [DictionaryEntry]) async throws -> TranscriptionResult {
         guard let manager else { throw TranscriptionError.notReady }
+        await manager.setCustomVocabulary(dictionary.words.map { CustomVocabularyTerm(text: $0) })
         var state = TdtDecoderState.make()
         let result = try await manager.transcribe(URL(fileURLWithPath: audioPath), decoderState: &state)
         return TranscriptionResult(
-            text: result.text,
+            text: dictionary.apply(to: result.text),
             audioDuration: result.duration,
             processingTime: result.processingTime
         )

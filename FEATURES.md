@@ -26,6 +26,15 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 - The orb never covers what you're typing into and ignores mouse clicks. It holds still with Reduce Motion.
 - Puhe recognises 25 European languages, including English and Finnish, and detects the language automatically.
 
+## Your own words (next version)
+
+- Add names, brands and jargon to your dictionary in Settings, and Puhe listens for them and spells them your way, capital letters included.
+- If a word still comes out as something else, tell Puhe what to replace: "Supabase" instead of "superbase".
+- Works for shortcuts too: say "my work email" and get the address.
+- Ordinary words keep their capital at the start of a sentence, and short acronyms like IT never change the word "it".
+- Works in every language Puhe understands. Only whole words are changed, so longer words that contain yours stay as they are.
+- Your dictionary stays on your Mac.
+
 ## Getting the text out
 
 - The text is copied to your clipboard.
@@ -37,7 +46,7 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 
 ## Settings
 
-- A calm, dark settings window in the style of modern pro apps: shortcut, mode, sounds, microphone, where text goes, permissions and Open at Login, with live engine status.
+- A calm, dark settings window in the style of modern pro apps: shortcut, mode, sounds, dictionary (next version), microphone, where text goes, permissions and Open at Login, with live engine status.
 - Permission status updates live, with a button to fix anything that's missing.
 - Open Puhe at login.
 

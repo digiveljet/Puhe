@@ -136,6 +136,7 @@ Keycaps 5 pt, controls 6 pt, panels 10 pt (content clipped to the radius), overl
 - **Panel + SettingRow**: the unit of every window. Hover and selection are not used on rows; controls carry interaction.
 - **PuheButtonStyle**: 28 pt compact buttons; secondary is white 5% with a border (9% on hover), primary is accent. One filled button per view: the current step's action, then Done.
 - **MenuField**: pop-up choice as a white-5% field of fixed 196 pt width with the native menu behind it; the label uses primary text.
+- **PuheTextField**: one-line text field in the MenuField box; the border turns accent text violet while editing, and the placeholder is drawn in secondary text because AppKit's own fails AA.
 - **StatusPill**: dot plus short label in a hairline capsule; detail goes in its help tooltip.
 - **KeyCap**: names a key (esc, Fn, Right ⌘).
 - **Onboarding header**: the live `ParticleOrb` (level 0.2) above the title, the same orb as the overlay.

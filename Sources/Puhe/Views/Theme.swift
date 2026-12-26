@@ -186,6 +186,38 @@ struct MenuField<Value: Hashable>: View {
     }
 }
 
+/// One-line text field in the same quiet box as `MenuField`, with a violet border while editing.
+struct PuheTextField: View {
+    let title: String
+    let prompt: String
+    @Binding var text: String
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField(title, text: $text, prompt: Text(verbatim: ""))
+            .textFieldStyle(.plain)
+            .labelsHidden()
+            .font(.system(size: 12.5))
+            .foregroundStyle(Theme.text)
+            .focused($focused)
+            // AppKit draws its own prompt too dim for AA contrast and ignores a colour set on it.
+            .background(alignment: .leading) {
+                if text.isEmpty {
+                    Text(prompt)
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Theme.textSecondary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 28)
+            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(focused ? Theme.accentText : Theme.border))
+            .accessibilityLabel(title)
+            .accessibilityHint(text.isEmpty ? prompt : "")
+    }
+}
+
 /// A coloured dot and a short label, e.g. engine status.
 struct StatusPill: View {
     let color: Color

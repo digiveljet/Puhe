@@ -30,6 +30,7 @@ struct SettingsView: View {
     @EnvironmentObject var appState: AppState
     @ObservedObject private var updater = UpdaterService.shared
     @State private var devices: [AudioRecorderService.InputDevice] = []
+    @FocusState private var focusedEntry: UUID?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -55,6 +56,7 @@ struct SettingsView: View {
                         problemSection(problem)
                     }
                     shortcutSection
+                    dictionarySection
                     microphoneSection
                     afterSection
                     permissionsSection
@@ -67,7 +69,10 @@ struct SettingsView: View {
             .scrollIndicators(.never)
         }
         .frame(height: 640)
-        .onAppear { devices = AudioRecorderService.inputDevices() }
+        .onAppear {
+            devices = AudioRecorderService.inputDevices()
+            appState.dictionary.removeAll(where: \.isBlank)
+        }
     }
 
     // MARK: Header
@@ -175,6 +180,73 @@ struct SettingsView: View {
             .padding(.leading, 2)
             .padding(.top, 2)
         }
+    }
+
+    private var dictionarySection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitle(text: "Dictionary")
+            Panel {
+                SettingRow(title: "Your words", detail: "Names and terms Puhe should spell your way.") {
+                    Button("Add Word") {
+                        let entry = DictionaryEntry()
+                        appState.dictionary.insert(entry, at: 0)
+                        // The new field exists only after the next view update.
+                        DispatchQueue.main.async { focusedEntry = entry.id }
+                    }
+                    .buttonStyle(.puhe)
+                }
+                ForEach(appState.dictionary) { entry in
+                    PanelDivider()
+                    dictionaryRow(entry)
+                }
+            }
+            if !appState.dictionary.isEmpty {
+                Text("Still comes out wrong? After “instead of”, type what Puhe writes now.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.leading, 2)
+                    .padding(.top, 2)
+            }
+        }
+    }
+
+    private func dictionaryRow(_ entry: DictionaryEntry) -> some View {
+        HStack(spacing: 8) {
+            PuheTextField(title: "Word", prompt: "Word or name", text: dictionaryText(entry.id, \.written))
+                .focused($focusedEntry, equals: entry.id)
+            Text("instead of")
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize()
+                .accessibilityHidden(true)
+            PuheTextField(title: "Instead of", prompt: "Optional", text: dictionaryText(entry.id, \.heard))
+            Button {
+                appState.dictionary.removeAll { $0.id == entry.id }
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(width: 24, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Remove")
+            .accessibilityLabel("Remove \(entry.written)")
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 8)
+        .padding(.vertical, 8)
+    }
+
+    /// Looked up by id, not index: a field that is still being edited can write once more after its row is removed.
+    private func dictionaryText(_ id: UUID, _ field: WritableKeyPath<DictionaryEntry, String>) -> Binding<String> {
+        Binding(
+            get: { appState.dictionary.first { $0.id == id }?[keyPath: field] ?? "" },
+            set: { text in
+                guard let index = appState.dictionary.firstIndex(where: { $0.id == id }) else { return }
+                appState.dictionary[index][keyPath: field] = text
+            }
+        )
     }
 
     private var microphoneSection: some View {
