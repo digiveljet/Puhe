@@ -278,6 +278,13 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                     .fixedSize()
                 }
+                PanelDivider()
+                SettingRow(title: "Remove filler words", detail: "Leaves out “um”, “uh” and phrases said twice in a row.") {
+                    Toggle("Remove filler words", isOn: $appState.removeFillers)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                }
             }
         }
     }

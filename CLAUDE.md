@@ -27,7 +27,7 @@ open build/Puhe.app
 # Dev build that shows onboarding on every launch (keeps the model)
 ./build.sh --onboarding
 
-# Unit tests (hotkey state machine, dictionary, setup error headlines)
+# Unit tests (hotkey state machine, dictionary, filler words, setup error headlines)
 swift test
 ```
 
@@ -40,8 +40,9 @@ The build uses Swift Package Manager (`swift build`), then assembles a .app bund
 - `Views/OnboardingView.swift` — first-run steps (mic, Accessibility, model download, try it); `onboardingComplete` in UserDefaults. `Views/ContentView.swift` — routing plus the grouped `SettingsView`.
 - `AppState` — Singleton (`AppState.shared`) that owns all app state: setup status, recording state machine, transcription history, user preferences. Uses `@Published` properties with `ObservableObject`.
 - `UpdaterService` — Sparkle 2 (`SPUStandardUpdaterController`). Feed: `SUFeedURL` = `releases/latest/download/appcast.xml` on GitHub, so each release must carry `appcast.xml`. Scheduled checks that find an update while the app isn't in focus don't open a window; they set `pendingVersion`, which adds "Install Update…" to the menu bar menu.
-- `TranscriptionService` — Singleton around FluidAudio's `AsrManager` (an actor): `downloadModel(progress:)`, `start()` (load; first load compiles for the Neural Engine), `transcribe(audioPath:dictionary:)`, `shutdown()`. Model lives in `Application Support/Puhe/engine/parakeet-tdt-0.6b-v3/`.
+- `TranscriptionService` — Singleton around FluidAudio's `AsrManager` (an actor): `downloadModel(progress:)`, `start()` (load; first load compiles for the Neural Engine), `transcribe(audioPath:dictionary:removeFillers:)`, `shutdown()`. Model lives in `Application Support/Puhe/engine/parakeet-tdt-0.6b-v3/`.
 - `Models/DictionaryEntry.swift` — the user's dictionary (UserDefaults key `dictionary`, edited in Settings). Used twice per transcription: `words` biases FluidAudio's decoder (`setCustomVocabulary`: no extra model, any language), then `apply(to:)` replaces the "instead of" text and restores exact case. Pure and unit-tested.
+- `Models/FillerWords.swift` — drops hesitation sounds and repeated phrases with regexes, before the dictionary runs (UserDefaults key `removeFillers`, on by default). Language-dependent rules use `NLLanguageRecognizer`: "um" is a word in German, Portuguese, Croatian, Slovak, Czech and Slovenian; "öö" is a word in Estonian, which macOS reports as Finnish, so it is removed only when the Mac's languages include Finnish or Finland. Test inputs are real model output; add new ones the same way.
 - `AudioRecorderService` — Records via `AVAudioEngine`, converts to 16kHz mono 16-bit PCM WAV for the transcription model.
 - `SetupService` — First-run setup: downloads the model with progress (cancellable), writes the setup marker, starts the engine. `AppState.markSetupComplete()` also deletes the old Python engine's `venv/` and `models/` folders.
 - `RecordingOverlayPanel` + `RecordingOverlayView` — Click-through dark-appearance `NSPanel` above the Dock on the screen with the mouse: the `ParticleOrb` (`Views/ParticleOrb.swift`: abstract Canvas particle cloud in the icon's colours; reacts to `audioLevel` (loudness) and `audioBrightness` (high-band share, from `AudioRecorderService.features(of:)`); animates only while recording/transcribing) and a chip under it with timer + esc, then transcribing, result snippet or error (wraps to two lines). Appears after 150 ms so stray taps don't flash. Reduce Motion freezes the orb. After hiding, the lingering content is cleared so no animation keeps running.

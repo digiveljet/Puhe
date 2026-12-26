@@ -24,6 +24,11 @@ extension [DictionaryEntry] {
         }
     }
 
+    /// Everything the user typed, as it may appear in a transcription.
+    var phrases: [String] {
+        flatMap { [DictionaryEntry.clean($0.heard), DictionaryEntry.clean($0.written)] }.filter { !$0.isEmpty }
+    }
+
     /// Writes every entry the user's way: replaces what was heard and fixes the case of the word itself.
     /// One pass, whole words only, longest match first, so entries never rewrite each other's result.
     func apply(to text: String) -> String {
