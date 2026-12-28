@@ -84,8 +84,10 @@ struct RecordingOverlayView: View {
                             .contentTransition(.numericText())
                     }
                 }
+                if !appState.liveText.isEmpty { LiveText(text: appState.liveText) }
                 KeyCap("esc").opacity(0.7)
             }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: appState.liveText)
             .transition(.chip)
             .accessibilityLabel("Recording")
 
@@ -144,6 +146,35 @@ struct RecordingOverlayView: View {
         case .result: "result"
         case .error: "error"
         }
+    }
+}
+
+/// The words being said, on one line that grows to `maxWidth` and then slides left, fading out the oldest.
+private struct LiveText: View {
+    let text: String
+    private static let maxWidth: CGFloat = 320
+
+    private var overflows: Bool {
+        (text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 13)]).width > Self.maxWidth
+    }
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 13))
+            .foregroundStyle(Theme.text)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(maxWidth: Self.maxWidth, alignment: .trailing)
+            .fixedSize()
+            .mask {
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: overflows ? 32 : 0)
+                    Rectangle()
+                }
+            }
+            // VoiceOver would read every correction out loud, into the microphone.
+            .accessibilityHidden(true)
     }
 }
 

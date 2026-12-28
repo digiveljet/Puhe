@@ -33,6 +33,7 @@ Private, free and open. Speech recognition runs entirely on the user's Mac: no a
 - 25 European languages, detected automatically.
 - Personal dictionary: words the model listens for and spells the user's way, with optional replacements. Inflected Finnish forms ("arkistoon") are recognised but keep the model's capitalisation.
 - Filler words ("um", "öö") and repeated phrases are removed by rules, on by default. No AI rewriting: Apple's on-device model doesn't support Finnish (checked 2026-12-26).
+- Live text in the overlay while speaking. It is never typed into the active app before the recording ends: the model still revises its last words.
 - A pause of about three seconds after a finished sentence starts a new paragraph, on by default.
 - Requires microphone and Accessibility permissions (Accessibility is needed for the global hotkey and for pasting).
 - History of the last 50 transcriptions is kept locally; recordings are deleted after transcription.

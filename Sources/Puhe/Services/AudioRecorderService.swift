@@ -1,6 +1,7 @@
 import Foundation
 import AVFoundation
 import CoreAudio
+import os
 
 @MainActor
 class AudioRecorderService {
@@ -9,6 +10,11 @@ class AudioRecorderService {
     private var tempFileURL: URL?
     /// Called on the audio thread with the input level and its brightness, both 0...1.
     var onLevel: (@Sendable (Float, Float) -> Void)?
+
+    /// Filled on the audio thread.
+    private let recent = OSAllocatedUnfairLock(initialState: RecentAudio())
+
+    func recentAudio() -> RecentAudio { recent.withLock { $0 } }
 
     /// `deviceUID` nil, or a device that is gone, records from the system default input.
     func startRecording(deviceUID: String? = nil) throws {
@@ -63,6 +69,8 @@ class AudioRecorderService {
         }
 
         let onLevel = self.onLevel
+        let recent = self.recent
+        recent.withLock { $0 = RecentAudio() }
         inputNode.installTap(onBus: 0, bufferSize: 1024, format: hardwareFormat) { buffer, _ in
             let frameCount = AVAudioFrameCount(
                 Double(buffer.frameLength) * targetFormat.sampleRate / hardwareFormat.sampleRate
@@ -87,6 +95,10 @@ class AudioRecorderService {
             // .inputRanDry still carries frames (the resampler's latency), so write whatever came out.
             if status != .error, convertedBuffer.frameLength > 0 {
                 try? audioFile.write(from: convertedBuffer)
+                if let samples = convertedBuffer.floatChannelData?[0] {
+                    let new = Array(UnsafeBufferPointer(start: samples, count: Int(convertedBuffer.frameLength)))
+                    recent.withLock { $0.append(new) }
+                }
                 let features = Self.features(of: convertedBuffer)
                 onLevel?(features.level, features.brightness)
             }
@@ -154,8 +166,27 @@ class AudioRecorderService {
         engine?.stop()
         engine = nil
         audioFile = nil
+        // Audio is not kept once a recording is over.
+        recent.withLock { $0 = RecentAudio() }
         defer { tempFileURL = nil }
         return tempFileURL
+    }
+}
+
+/// The end of a recording at 16 kHz, for live text. 12 s always fits one pass of the model, so live text costs the
+/// same however long the recording is.
+struct RecentAudio {
+    static let limit = 12 * 16000
+    private var buffer: [Float] = []
+
+    var samples: [Float] { Array(buffer.suffix(Self.limit)) }
+    /// True once the recording is longer than `samples`.
+    var isCut: Bool { buffer.count > Self.limit }
+
+    mutating func append(_ new: [Float]) {
+        buffer += new
+        // Trimmed rarely, and never down to the limit, so `isCut` stays true.
+        if buffer.count > Self.limit * 2 { buffer.removeFirst(Self.limit / 2) }
     }
 }
 

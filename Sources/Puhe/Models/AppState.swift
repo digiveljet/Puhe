@@ -73,6 +73,8 @@ class AppState: ObservableObject {
         .flatMap { try? JSONDecoder().decode([DictionaryEntry].self, from: $0) } ?? [] {
         didSet { UserDefaults.standard.set(try? JSONEncoder().encode(dictionary), forKey: "dictionary") }
     }
+    /// The latest words of the recording in progress, for the overlay. What gets pasted comes from the full recording.
+    @Published var liveText = ""
     @Published var audioLevel: Float = 0
     @Published var audioBrightness: Float = 0
     @Published private(set) var hasAccessibilityPermission = AXIsProcessTrusted()
@@ -90,6 +92,7 @@ class AppState: ObservableObject {
     }()
     private(set) var recordingStartTime: Date?
     private var hideTask: Task<Void, Never>?
+    private var liveTextTask: Task<Void, Never>?
     private(set) var isStartingEngine = false
     /// Bumped on cancel so a transcription that finishes afterwards is dropped.
     private var transcriptionGeneration = 0
@@ -213,6 +216,7 @@ class AppState: ObservableObject {
         do {
             try audioRecorder.startRecording(deviceUID: inputDeviceUID)
             recordingStartTime = Date()
+            startLiveText()
             show(.recording)
             playSound("Tink")
         } catch {
@@ -221,8 +225,34 @@ class AppState: ObservableObject {
         }
     }
 
+    private func startLiveText() {
+        liveText = ""
+        let previous = liveTextTask
+        liveTextTask = Task {
+            await previous?.value
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(400))
+                guard !Task.isCancelled else { return }
+                let text = await TranscriptionService.shared.liveText(
+                    from: audioRecorder.recentAudio(), dictionary: dictionary, removeFillers: removeFillers)
+                // During a pause the oldest words leave the 12 s being heard; keep showing them.
+                if !Task.isCancelled, let text, !Self.isEnd(text, of: liveText) { liveText = text }
+            }
+        }
+    }
+
+    /// Ignores case and punctuation, which the model decides again on every pass.
+    nonisolated static func isEnd(_ end: String, of text: String) -> Bool {
+        func words(_ text: String) -> [String] {
+            text.lowercased().split(whereSeparator: \.isWhitespace).map { $0.trimmingCharacters(in: .punctuationCharacters) }
+        }
+        let endWords = words(end)
+        return words(text).suffix(endWords.count) == endWords[...]
+    }
+
     func stopRecordingAndTranscribe() {
         guard case .recording = recordingState else { return }
+        liveTextTask?.cancel()
 
         let duration = recordingStartTime.map { Date().timeIntervalSince($0) } ?? 0
         let audioURL = audioRecorder.stopRecording()
@@ -243,6 +273,7 @@ class AppState: ObservableObject {
 
         Task {
             defer { try? FileManager.default.removeItem(at: audioURL) }
+            await liveTextTask?.value
 
             do {
                 let result = try await TranscriptionService.shared.transcribe(
@@ -285,6 +316,7 @@ class AppState: ObservableObject {
     func cancelRecording() {
         switch recordingState {
         case .recording:
+            liveTextTask?.cancel()
             audioRecorder.stopRecording().map { try? FileManager.default.removeItem(at: $0) }
             recordingStartTime = nil
             audioLevel = 0

@@ -62,6 +62,27 @@ final class HotkeyTrackerTests: XCTestCase {
         XCTAssertTrue(SetupError.headline(for: "something odd").contains("Try again"))
     }
 
+    func testRecentAudioKeepsTheLastTwelveSeconds() {
+        var audio = RecentAudio()
+        let recording = (0..<60 * 16000).map(Float.init)
+        for start in stride(from: 0, to: recording.count, by: 1000) {
+            audio.append(Array(recording[start..<start + 1000]))
+            let end = start + 1000
+            XCTAssertEqual(audio.samples.first, recording[max(0, end - RecentAudio.limit)])
+            XCTAssertEqual(audio.samples.last, recording[end - 1])
+            XCTAssertEqual(audio.isCut, end > RecentAudio.limit)
+        }
+    }
+
+    func testLiveTextKeepsOlderWordsDuringAPause() {
+        let shown = "we should ship it, and the thing is ready"
+        XCTAssertTrue(AppState.isEnd("The thing is ready", of: shown))
+        XCTAssertTrue(AppState.isEnd(shown, of: shown))
+        XCTAssertFalse(AppState.isEnd("the thing is ready to", of: shown))
+        XCTAssertFalse(AppState.isEnd("The thing is red", of: shown))
+        XCTAssertFalse(AppState.isEnd("Hello", of: ""))
+    }
+
     func testBrightnessSeparatesVowelsFromHiss() throws {
         func features(frequency: Double) throws -> (level: Float, brightness: Float) {
             let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1))

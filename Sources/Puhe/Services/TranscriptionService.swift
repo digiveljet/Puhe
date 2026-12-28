@@ -53,6 +53,24 @@ final class TranscriptionService {
         )
     }
 
+    /// What is being said right now, from the end of the recording. nil while there is nothing to show.
+    func liveText(from audio: RecentAudio, dictionary: [DictionaryEntry], removeFillers: Bool) async -> String? {
+        let samples = audio.samples
+        // Under a second is a guess, and the model can hear "Yeah." in the noise of a quiet room. Speech is still
+        // understood when it peaks at 0.006.
+        guard let manager, samples.count >= 16000, samples.contains(where: { abs($0) > 0.005 }) else { return nil }
+        await manager.setCustomVocabulary(dictionary.words.map { CustomVocabularyTerm(text: $0) })
+        var state = TdtDecoderState.make()
+        guard let result = try? await manager.transcribe(samples, decoderState: &state) else { return nil }
+        var text = result.text
+        // The cut can fall inside a word that is being said right at the start.
+        if audio.isCut, let first = result.tokenTimings?.first, first.startTime < 0.4 { text = text.split(separator: " ").dropFirst().joined(separator: " ") }
+        if removeFillers { text = FillerWords.remove(from: [text], keeping: dictionary.phrases)[0] }
+        // The model ends every pass like a finished sentence.
+        let live = dictionary.apply(to: text).trimmingCharacters(in: CharacterSet(charactersIn: ".-… "))
+        return live.isEmpty ? nil : live
+    }
+
     func shutdown() async {
         await manager?.cleanup()
         manager = nil
