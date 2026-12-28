@@ -58,7 +58,7 @@ for arg in "$@"; do
             echo "  --release, -r     Full release (production + notarize + dmg)"
             echo "  --help, -h        Show this help message"
             echo ""
-            echo "Default: Dev build (debug configuration, ad-hoc signed)"
+            echo "Default: Dev build (debug configuration, signed if you have an identity)"
             echo ""
             echo "First-time notarization setup:"
             echo "  xcrun notarytool store-credentials \"$NOTARY_PROFILE\" \\"
@@ -172,18 +172,18 @@ echo "Code signing app..."
 
 ENTITLEMENTS="Resources/Puhe.entitlements"
 
+# Find signing identity
+SIGNING_IDENTITY=$(security find-identity -v -p codesigning | grep "Developer ID Application: Digiveljet Oy" | head -1 | sed 's/.*"\(.*\)".*/\1/' || true)
+if [ -z "$SIGNING_IDENTITY" ]; then
+    SIGNING_IDENTITY=$(security find-identity -v -p codesigning | grep "Developer ID Application" | head -1 | sed 's/.*"\(.*\)".*/\1/' || true)
+fi
+if [ -z "$SIGNING_IDENTITY" ]; then
+    SIGNING_IDENTITY=$(security find-identity -v -p codesigning | grep "Apple Development" | head -1 | sed 's/.*"\(.*\)".*/\1/' || true)
+fi
+
 if [ "$PRODUCTION_BUILD" = true ]; then
     # Production: full signing with identity lookup and verification
     find "$APP_DIR" -exec xattr -c {} \; 2>/dev/null || true
-
-    # Find signing identity
-    SIGNING_IDENTITY=$(security find-identity -v -p codesigning | grep "Developer ID Application: Digiveljet Oy" | head -1 | sed 's/.*"\(.*\)".*/\1/' || true)
-    if [ -z "$SIGNING_IDENTITY" ]; then
-        SIGNING_IDENTITY=$(security find-identity -v -p codesigning | grep "Developer ID Application" | head -1 | sed 's/.*"\(.*\)".*/\1/' || true)
-    fi
-    if [ -z "$SIGNING_IDENTITY" ]; then
-        SIGNING_IDENTITY=$(security find-identity -v -p codesigning | grep "Apple Development" | head -1 | sed 's/.*"\(.*\)".*/\1/' || true)
-    fi
 
     if [ -n "$SIGNING_IDENTITY" ]; then
         echo "  Using identity: $SIGNING_IDENTITY"
@@ -207,9 +207,10 @@ if [ "$PRODUCTION_BUILD" = true ]; then
         codesign -s - -f --deep "$APP_DIR" 2>/dev/null || echo "  Warning: Could not sign app"
     fi
 else
-    # Dev build: fast ad-hoc signing
-    echo "  Using ad-hoc signing (dev build)"
-    codesign -s - -f --entitlements "$ENTITLEMENTS" "$APP_DIR" 2>/dev/null || echo "  Warning: Could not sign app"
+    # Same identity as the release if there is one: macOS ties permissions to it, and an ad-hoc signature is a new app
+    # on every build, which silently loses the permission to paste.
+    echo "  Signing dev build with: ${SIGNING_IDENTITY:-ad-hoc}"
+    codesign -s "${SIGNING_IDENTITY:--}" -f --timestamp=none --entitlements "$ENTITLEMENTS" "$APP_DIR" 2>/dev/null || echo "  Warning: Could not sign app"
 fi
 
 # Notarization
