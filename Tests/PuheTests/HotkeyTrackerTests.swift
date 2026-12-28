@@ -18,6 +18,21 @@ final class HotkeyTrackerTests: XCTestCase {
         XCTAssertEqual(t.hotkey(down: false, toggleMode: true, isRecording: false), .none)
     }
 
+    func testPasteNeedsTheHotkeyAndLeftShiftTogether() {
+        let fn = NSEvent.ModifierFlags.function.rawValue, shift = NSEvent.ModifierFlags.shift.rawValue
+        XCTAssertTrue(Hotkey.fn.isDownWithLeftShift(fn | shift | 0x2))
+        XCTAssertFalse(Hotkey.fn.isDownWithLeftShift(fn), "no Shift")
+        XCTAssertFalse(Hotkey.fn.isDownWithLeftShift(shift | 0x2), "typing a capital in another app")
+        XCTAssertFalse(Hotkey.fn.isDownWithLeftShift(fn | shift | 0x4), "right Shift")
+    }
+
+    func testShiftDoesNotStopARecording() {
+        var t = HotkeyTracker()
+        XCTAssertEqual(t.hotkey(down: true, toggleMode: false, isRecording: false), .start)
+        XCTAssertEqual(t.hotkey(down: true, toggleMode: false, isRecording: true), .none, "Shift sends the same flags event")
+        XCTAssertEqual(t.hotkey(down: false, toggleMode: false, isRecording: true), .stop)
+    }
+
     func testChordCancelsTheRecordingItStarted() {
         var t = HotkeyTracker()
         _ = t.hotkey(down: true, toggleMode: false, isRecording: false)

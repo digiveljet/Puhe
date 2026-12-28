@@ -73,6 +73,9 @@ class AppState: ObservableObject {
         .flatMap { try? JSONDecoder().decode([DictionaryEntry].self, from: $0) } ?? [] {
         didSet { UserDefaults.standard.set(try? JSONEncoder().encode(dictionary), forKey: "dictionary") }
     }
+    /// Left Shift was pressed with the hotkey: paste this recording even if text normally goes to the clipboard.
+    @Published private(set) var pasteThisTime = false
+    @Published private(set) var resultWasPasted = false
     /// The latest words of the recording in progress, for the overlay. What gets pasted comes from the full recording.
     @Published var liveText = ""
     @Published var audioLevel: Float = 0
@@ -216,6 +219,7 @@ class AppState: ObservableObject {
         do {
             try audioRecorder.startRecording(deviceUID: inputDeviceUID)
             recordingStartTime = Date()
+            pasteThisTime = false
             startLiveText()
             show(.recording)
             playSound("Tink")
@@ -284,11 +288,23 @@ class AppState: ObservableObject {
                     show(.error("No speech heard. Check your microphone and try again."), hideAfter: 3)
                     return
                 }
+                // While still transcribing, so no new recording can start and get the ⌘V as a key chord.
+                let wantsPaste = autoPasteEnabled || pasteThisTime
+                var paste = false
+                if wantsPaste && hasAccessibilityPermission {
+                    paste = await shiftIsReleased()
+                    guard generation == transcriptionGeneration else { return }
+                }
                 lastTranscription = result
                 transcriptionHistory.insert(result, at: 0)
-                show(.result(result.text), hideAfter: 2)
+                resultWasPasted = paste
+                if wantsPaste && !hasAccessibilityPermission {
+                    show(.error("Copied, not pasted. Allow pasting in Puhe Settings › Permissions."), hideAfter: 5)
+                } else {
+                    show(.result(result.text), hideAfter: 2)
+                }
 
-                if autoPasteEnabled && hasAccessibilityPermission {
+                if paste {
                     pasteKeepingClipboard(result.text)
                 } else {
                     copyToClipboard(result.text)
@@ -413,6 +429,20 @@ class AppState: ObservableObject {
     }
 
     // MARK: - Auto-Paste
+
+    func requestPaste() {
+        if recordingState == .recording || recordingState == .transcribing { pasteThisTime = true }
+    }
+
+    /// A Shift that is still held can turn the pasted ⌘V into ⇧⌘V, which does something else in many apps.
+    /// Waits up to a second; false if Shift is still down, and then the text should be copied instead.
+    private func shiftIsReleased() async -> Bool {
+        for _ in 0..<40 {
+            if !CGEventSource.flagsState(.hidSystemState).contains(.maskShift) { return true }
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        return false
+    }
 
     private func simulatePaste() {
         // Small delay to ensure clipboard is set and focus returns to target app

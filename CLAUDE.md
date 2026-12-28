@@ -31,7 +31,7 @@ open build/Puhe.app
 swift test
 ```
 
-The build uses Swift Package Manager (`swift build`), then assembles a .app bundle manually (not Xcode). The `build/` directory contains dev builds; `dist/` contains production builds.
+The build uses Swift Package Manager (`swift build`), then assembles a .app bundle manually (not Xcode). Dev builds are signed with the Developer ID when it is in the keychain: macOS ties the paste and microphone permissions to the signature, and an ad-hoc build loses them on every rebuild. The `build/` directory contains dev builds; `dist/` contains production builds.
 
 ## Architecture
 
@@ -50,6 +50,8 @@ The build uses Swift Package Manager (`swift build`), then assembles a .app bund
 - `RecordingOverlayPanel` + `RecordingOverlayView` — Click-through dark-appearance `NSPanel` above the Dock on the screen with the mouse: the `ParticleOrb` (`Views/ParticleOrb.swift`: abstract Canvas particle cloud in the icon's colours; reacts to `audioLevel` (loudness) and `audioBrightness` (high-band share, from `AudioRecorderService.features(of:)`); animates only while recording/transcribing) and a chip under it with timer, live text and esc, then transcribing, result snippet or error (wraps to two lines). Appears after 150 ms so stray taps don't flash. Reduce Motion freezes the orb. After hiding, the lingering content is cleared so no animation keeps running.
 - `Views/Theme.swift` — the Linear-style dark design system: colours, `Panel`, `SettingRow`, `SectionTitle`, `KeyCap`, `PuheButtonStyle` (`.puhe` / `.puhePrimary`), `StatusPill`, `WindowGround`. Windows are always dark (`preferredColorScheme(.dark)`, hidden title bar). Design context: `PRODUCT.md`, `DESIGN.md`, `.impeccable/surfaces/`.
 - `Views/Brand.swift` — `Color.puheAccent` and the template menu bar glyph. App icon: `./scripts/make-icon.sh` renders the particle orb (`scripts/make-orb-icon.swift` compiled with `ParticleOrb.swift`) to `Resources/AppIcon-1024.png` and builds every size; rerun it after changing the orb. Menu bar glyph (`Views/Brand.swift`): minimal particle sphere template image; the inner light brightens and particles grow while recording.
+
+**Shift to paste**: left Shift while the hotkey is down calls `AppState.requestPaste()`, read when the transcription is ready. Shift alone doesn't count, because in toggle mode people type capitals elsewhere while recording. Before pasting, the app stays in `transcribing` until Shift is released (⌘V could become ⇧⌘V; a ⌘V during a new recording would cancel it as a key chord) and copies instead after a second. Without the Accessibility permission the hotkey can still work (seen on macOS 27.3) while pasting can't, so the overlay says "Can't paste" and names the fix.
 
 **Recording state machine**: `idle` → `recording` → `transcribing` → `result` → (auto-hide after 2s) → `idle`. Esc or a key chord calls `cancelRecording()`; a cancelled transcription's result is dropped via `transcriptionGeneration`. No new recording starts while transcribing.
 

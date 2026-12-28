@@ -37,6 +37,10 @@ enum Hotkey: String, CaseIterable, Identifiable {
         case .rightControl: rawFlags & 0x2000 != 0
         }
     }
+
+    /// Asks to paste this recording. Shift alone doesn't count: in toggle mode people type capitals in other apps
+    /// while they record. 0x2 is NX_DEVICELSHIFTKEYMASK, the left Shift only.
+    func isDownWithLeftShift(_ rawFlags: UInt) -> Bool { isDown(rawFlags) && rawFlags & 0x2 != 0 }
 }
 
 /// Turns hotkey presses and other key presses into recording actions. Pure logic, no side effects.

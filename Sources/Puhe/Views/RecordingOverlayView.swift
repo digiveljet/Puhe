@@ -56,6 +56,8 @@ struct RecordingOverlayView: View {
 
     // MARK: Chip
 
+    private var willPasteOnce: Bool { appState.pasteThisTime && !appState.autoPasteEnabled }
+
     private var chip: some View {
         chipContent
             .padding(.horizontal, 14)
@@ -85,11 +87,21 @@ struct RecordingOverlayView: View {
                     }
                 }
                 if !appState.liveText.isEmpty { LiveText(text: appState.liveText) }
+                if willPasteOnce {
+                    let canPaste = appState.hasAccessibilityPermission
+                    Label(canPaste ? "Paste" : "Can't paste", systemImage: canPaste ? "shift.fill" : "exclamationmark.triangle.fill")
+                        .labelStyle(.titleAndIcon)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(canPaste ? Theme.accentText : Theme.warning)
+                        .fixedSize()
+                        .transition(.opacity)
+                }
                 KeyCap("esc").opacity(0.7)
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: appState.liveText)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: willPasteOnce)
             .transition(.chip)
-            .accessibilityLabel("Recording")
+            .accessibilityLabel(!willPasteOnce ? "Recording" : appState.hasAccessibilityPermission ? "Recording, will paste" : "Recording, can't paste")
 
         case .transcribing:
             HStack(spacing: 8) {
@@ -113,7 +125,7 @@ struct RecordingOverlayView: View {
                     .truncationMode(.tail)
                     .frame(maxWidth: 300, alignment: .leading)
                     .fixedSize(horizontal: text.count < 44, vertical: false)
-                Text(appState.autoPasteEnabled ? "Pasted" : "Copied")
+                Text(appState.resultWasPasted ? "Pasted" : "Copied")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
             }

@@ -191,11 +191,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func handleFlagsChanged(_ event: NSEvent) {
         let appState = AppState.shared
+        let flags = event.modifierFlags.rawValue
         perform(tracker.hotkey(
-            down: appState.hotkey.isDown(event.modifierFlags.rawValue),
+            down: appState.hotkey.isDown(flags),
             toggleMode: appState.toggleMode,
             isRecording: appState.recordingState == .recording
         ))
+        // After the action, so a press that starts a recording and one that stops it both count.
+        if appState.hotkey.isDownWithLeftShift(flags) { appState.requestPaste() }
     }
 
     private func handleKeyDown(_ event: NSEvent) {
