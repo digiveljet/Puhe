@@ -27,6 +27,10 @@ Speech recognition runs entirely on your Mac: no account, no cloud, no audio lea
   The speech model runs on your Mac. Puhe only goes online to download the model and, if you allow it, to check for updates.
 - **Instant**  
   A sentence is ready in well under a tenth of a second on Apple silicon, on the Neural Engine.
+- **Text you don't have to fix**  
+  "Um", "uh" and false starts are left out, a pause starts a new paragraph, and your own dictionary spells names and jargon your way.
+- **See it as you speak**  
+  Your words appear above the Dock while you talk, so you know Puhe understood you.
 - **25 languages, detected automatically**  
   English, Finnish, Swedish, German, French, Spanish, Italian, Dutch, Polish, Portuguese, Ukrainian, Russian and 13 more European languages. No language switch.
 - **Works in every app**  
@@ -52,6 +56,9 @@ Requires a Mac with Apple silicon (M1 or later) and macOS 14 or later.
 | Toggle mode | Press the key once to start, again to stop (Settings → Mode) |
 | Cancel | **Esc** while recording or transcribing |
 | Another key | Right Option, Right Command or Right Control (Settings → Shortcut) |
+| Paste just this once | Press left **Shift** while holding the key |
+| New paragraph | Finish a sentence and pause for about three seconds |
+| Teach it a word | Settings → Dictionary → Add Word |
 | Copy an earlier result | Menu bar icon → pick one of your last 10 transcriptions |
 
 A key chord such as Fn + ← or Right ⌘ + C never starts a recording, and very short taps are ignored.
@@ -64,7 +71,7 @@ See [FEATURES.md](FEATURES.md) for everything Puhe does.
 ## Privacy
 
 - Audio is recorded to a temporary file and deleted as soon as it is transcribed.
-- Only the text is kept: your last 50 transcriptions, on your Mac, until you clear them from the menu.
+- Only the text is kept: your last 50 transcriptions, on your Mac, until you clear them from the menu. Your dictionary stays on your Mac too.
 - Microphone access is for hearing you. Accessibility access is for noticing the key in other apps and pasting for you. Nothing else.
 - Network access is used for two things only: downloading the model, and checking GitHub for a new version once a day if you allow it. An update check sends only Puhe's version number (and, like any web request, your IP address reaches GitHub), never audio or text.
 
@@ -76,10 +83,11 @@ The model and your history live in `~/Library/Application Support/Puhe/`; prefer
 flowchart LR
     K["Hold Fn"] --> R["AVAudioEngine<br>16 kHz mono WAV"]
     R --> T["FluidAudio<br>Parakeet TDT 0.6B v3<br>Core ML · Neural Engine"]
-    T --> O{"Output"}
+    T --> C2["Paragraphs, filler words,<br>your dictionary"]
+    C2 --> O{"Output"}
     O -->|auto-paste| P["Active app"]
     O -->|copy| C["Clipboard"]
-    T --> H["Local history"]
+    C2 --> H["Local history"]
 ```
 
 Puhe is a Swift/SwiftUI menu bar app. Speech recognition runs in-process with [FluidAudio](https://github.com/FluidInference/FluidAudio), which runs NVIDIA's Parakeet TDT 0.6B v3 model as Core ML on the Apple Neural Engine. There is no server and no helper process.

@@ -22,12 +22,12 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 - Very short taps are ignored, so a stray key press doesn't start a transcription.
 - A glowing orb of drifting particles rises above the Dock while you speak. It breathes calmly with your voice, with a timer under it, so you know Puhe hears you without it pulling your attention.
 - Behind the particles, electric plasma in blue, violet and magenta curls and flares, and flows faster while you speak.
-- Your words appear next to the timer while you speak (next version). The last word or two can still change; the finished text is made from the whole recording when you let go.
+- Your words appear next to the timer while you speak. The last word or two can still change; the finished text is made from the whole recording when you let go.
 - When it's done, the orb fades and the start of your text appears, with whether it was copied or pasted.
 - The orb never covers what you're typing into and ignores mouse clicks. It holds still with Reduce Motion.
 - Puhe recognises 25 European languages, including English and Finnish, and detects the language automatically.
 
-## Cleaner text (next version)
+## Cleaner text
 
 - Puhe leaves out hesitation sounds like "um", "uh", "öö" and "ääh", and fixes the commas and capital letters around them.
 - A phrase you start twice in a row is written once: "I don't I don't know" becomes "I don't know".
@@ -35,7 +35,7 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 - It's instant, works offline and never rewrites your sentences. Turn it off in Settings if you want every sound written down.
 - Finish a sentence and pause for about three seconds, and the next one starts a new paragraph. Pauses in the middle of a sentence change nothing. This has its own switch in Settings; turn it off if you paste into an older command line, where a line break acts as Enter.
 
-## Your own words (next version)
+## Your own words
 
 - Add names, brands and jargon to your dictionary in Settings, and Puhe listens for them and spells them your way, capital letters included.
 - If a word still comes out as something else, tell Puhe what to replace: "Supabase" instead of "superbase".
@@ -48,7 +48,7 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 
 - The text is copied to your clipboard.
 - Or turn on auto-paste to paste the text straight into the app you're using (needs Accessibility permission, called System & App Protection Override on macOS 27.3 and later).
-- Or paste just this once: press left **Shift** while you hold the dictation key, and that dictation is pasted instead of copied. The overlay shows "Paste" so you know, or "Can't paste" if macOS hasn't given Puhe permission. In toggle mode, hold Shift as you press the key to start or stop (next version).
+- Or paste just this once: press left **Shift** while you hold the dictation key, and that dictation is pasted instead of copied. The overlay shows "Paste" so you know, or "Can't paste" if macOS hasn't given Puhe permission. In toggle mode, hold Shift as you press the key to start or stop.
 - Auto-paste puts back whatever you had copied before, so dictating never wipes your clipboard.
 - The menu bar menu lists your last 10 transcriptions. Click one to copy it again.
 - History is kept on your Mac between launches (up to 50 items) and can be cleared from the menu.
@@ -56,7 +56,7 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 
 ## Settings
 
-- A calm, dark settings window in the style of modern pro apps: shortcut, mode, sounds, dictionary (next version), microphone, where text goes, filler words and paragraphs (next version), permissions and Open at Login, with live engine status.
+- A calm, dark settings window in the style of modern pro apps: shortcut, mode, sounds, dictionary, microphone, where text goes, filler words and paragraphs, permissions and Open at Login, with live engine status.
 - Permission status updates live, with a button to fix anything that's missing.
 - Open Puhe at login.
 
