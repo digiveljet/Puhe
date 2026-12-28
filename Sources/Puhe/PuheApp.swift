@@ -83,7 +83,7 @@ struct MenuBarMenu: View {
     }
 
     private func menuTitle(_ text: String) -> String {
-        let oneLine = text.replacingOccurrences(of: "\n", with: " ")
+        let oneLine = text.replacingOccurrences(of: "\n\n", with: " ")
         return oneLine.count > 50 ? String(oneLine.prefix(50)) + "…" : oneLine
     }
 

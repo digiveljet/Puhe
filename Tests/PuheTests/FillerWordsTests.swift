@@ -3,7 +3,7 @@ import XCTest
 
 final class FillerWordsTests: XCTestCase {
     private func check(_ said: String, _ expected: String, line: UInt = #line) {
-        XCTAssertEqual(FillerWords.remove(from: said, onFinnishMac: true), expected, line: line)
+        XCTAssertEqual(FillerWords.remove(from: [said], onFinnishMac: true), [expected], line: line)
     }
 
     // The inputs are what the speech model wrote for hesitant speech.
@@ -37,7 +37,7 @@ final class FillerWordsTests: XCTestCase {
     }
 
     func testEstonianNightStays() {
-        XCTAssertEqual(FillerWords.remove(from: "Öö oli pime ja külm.", onFinnishMac: false), "Öö oli pime ja külm.")
+        XCTAssertEqual(FillerWords.remove(from: ["Öö oli pime ja külm."], onFinnishMac: false), ["Öö oli pime ja külm."])
     }
 
     func testRealWordsStay() {
@@ -62,8 +62,12 @@ final class FillerWordsTests: XCTestCase {
 
     func testDictionaryPhrasesStay() {
         let names = [DictionaryEntry(written: "Umm Kulthum"), DictionaryEntry(written: "New York New York")]
-        XCTAssertEqual(FillerWords.remove(from: "Um, play Umm Kulthum and New York New York now.", keeping: names.phrases),
-                       "Play Umm Kulthum and New York New York now.")
+        XCTAssertEqual(FillerWords.remove(from: ["Um, play Umm Kulthum and New York New York now."], keeping: names.phrases),
+                       ["Play Umm Kulthum and New York New York now."])
+    }
+
+    func testParagraphOfOnlyFillersIsDropped() {
+        XCTAssertEqual(FillerWords.remove(from: ["All done.", "Um.", "Uh, next week."]), ["All done.", "Next week."])
     }
 
     func testOnlyFillersAreKept() {

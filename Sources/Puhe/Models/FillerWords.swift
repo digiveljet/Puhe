@@ -14,9 +14,17 @@ enum FillerWords {
     private static let wordStart = "(?<![\\p{L}\\p{N}'’-])"
     private static let wordEnd = "(?![\\p{L}\\p{N}'’-])"
 
+    /// True for a hesitation in any language, even where "um" is a word: only for timing, never for removing.
+    static func isHesitation(_ word: String) -> Bool {
+        word.range(of: "^(?:\(sounds)|[Uu]m|[Öö]{2,}|[ÖöÄä])[,.!?…]*$", options: .regularExpression) != nil
+    }
+
     /// `keeping`: the user's dictionary, so a name like "Umm Kulthum" survives.
-    static func remove(from text: String, keeping phrases: [String] = [], onFinnishMac: Bool = isFinnishMac) -> String {
+    static func remove(
+        from paragraphs: [String], keeping phrases: [String] = [], onFinnishMac: Bool = isFinnishMac
+    ) -> [String] {
         var fillers = sounds
+        let text = paragraphs.joined(separator: " ")
         let language = Languages(of: text)
         if !language.mayHaveWordUm { fillers += "|[Uu]m" }
         if onFinnishMac {
@@ -28,10 +36,12 @@ enum FillerWords {
             }
         }
 
-        let result = collapseRepeats(in: drop(fillers, from: text, keeping: phrases), keeping: phrases)
-            .trimmingCharacters(in: .whitespaces)
+        let result = paragraphs.map { paragraph in
+            collapseRepeats(in: drop(fillers, from: paragraph, keeping: phrases), keeping: phrases)
+                .trimmingCharacters(in: .whitespaces)
+        }.filter { !$0.isEmpty }
         // Someone who said only "um" still gets what they said, not a "no speech" error.
-        return result.isEmpty ? text : result
+        return result.isEmpty ? paragraphs : result
     }
 
     private static func drop(_ fillers: String, from text: String, keeping phrases: [String]) -> String {

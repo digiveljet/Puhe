@@ -32,6 +32,7 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 - A phrase you start twice in a row is written once: "I don't I don't know" becomes "I don't know".
 - Words that can mean something stay: "oh", "hmm", "like", "niinku". So does "um" in languages where it's a real word, like German and Portuguese.
 - It's instant, works offline and never rewrites your sentences. Turn it off in Settings if you want every sound written down.
+- Finish a sentence and pause for about three seconds, and the next one starts a new paragraph. Pauses in the middle of a sentence change nothing. This has its own switch in Settings; turn it off if you paste into an older command line, where a line break acts as Enter.
 
 ## Your own words (next version)
 
@@ -53,7 +54,7 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 
 ## Settings
 
-- A calm, dark settings window in the style of modern pro apps: shortcut, mode, sounds, dictionary (next version), microphone, where text goes, filler words (next version), permissions and Open at Login, with live engine status.
+- A calm, dark settings window in the style of modern pro apps: shortcut, mode, sounds, dictionary (next version), microphone, where text goes, filler words and paragraphs (next version), permissions and Open at Login, with live engine status.
 - Permission status updates live, with a button to fix anything that's missing.
 - Open Puhe at login.
 

@@ -65,6 +65,9 @@ class AppState: ObservableObject {
     @Published var removeFillers: Bool = UserDefaults.standard.object(forKey: "removeFillers") as? Bool ?? true {
         didSet { UserDefaults.standard.set(removeFillers, forKey: "removeFillers") }
     }
+    @Published var splitParagraphs: Bool = UserDefaults.standard.object(forKey: "splitParagraphs") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(splitParagraphs, forKey: "splitParagraphs") }
+    }
     /// Words the user wants spelled their way, newest first.
     @Published var dictionary: [DictionaryEntry] = UserDefaults.standard.data(forKey: "dictionary")
         .flatMap { try? JSONDecoder().decode([DictionaryEntry].self, from: $0) } ?? [] {
@@ -243,7 +246,8 @@ class AppState: ObservableObject {
 
             do {
                 let result = try await TranscriptionService.shared.transcribe(
-                    audioPath: audioURL.path, dictionary: dictionary, removeFillers: removeFillers)
+                    audioPath: audioURL.path, dictionary: dictionary,
+                    removeFillers: removeFillers, splitParagraphs: splitParagraphs)
                 guard generation == transcriptionGeneration else { return }
                 guard !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                     show(.error("No speech heard. Check your microphone and try again."), hideAfter: 3)

@@ -285,6 +285,13 @@ struct SettingsView: View {
                         .toggleStyle(.switch)
                         .controlSize(.small)
                 }
+                PanelDivider()
+                SettingRow(title: "New paragraph after a pause", detail: "Finish a sentence, then wait about three seconds.") {
+                    Toggle("New paragraph after a pause", isOn: $appState.splitParagraphs)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                }
             }
         }
     }

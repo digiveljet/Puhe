@@ -98,7 +98,8 @@ struct RecordingOverlayView: View {
             }
             .transition(.chip)
 
-        case .result(let text):
+        case .result(let result):
+            let text = result.replacingOccurrences(of: "\n\n", with: " ")
             HStack(spacing: 8) {
                 Image(systemName: "checkmark")
                     .font(.system(size: 11, weight: .bold))
