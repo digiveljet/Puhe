@@ -60,6 +60,12 @@ The build uses Swift Package Manager (`swift build`), then assembles a .app bund
 - User data: `~/Library/Application Support/Puhe/` (`engine/` model, `history.json` — last 50 transcriptions)
 - Setup version marker: `engine/.puhe-setup-version` — bump `AppState.setupVersion` when the model or its storage changes
 
+## Landing page
+
+`site/` is the public page (plain HTML, CSS and JS, no build step, no third-party requests). Preview: `python3 -m http.server -d site`. `demo.js` ports `ParticleOrb.swift` to a canvas; change both together. Download buttons link to `releases/latest`, so a release needs no change here. Cloudflare caches the JS and images for a few hours, so purge it after changing them. Never put the product's microphone or real dictation on the page: the demo is scripted and says so.
+
+It is hosted at `https://puhe.kivivuori.fi` from a clone of this repo on the home M1 Mac, behind Cloudflare. **On that Mac, this repo is only for hosting:** serve the `site/` folder and nothing else (never the repo root, which holds `.git`), update with `git pull`, and don't build the app, edit files or commit there.
+
 ## Docs
 
 - `FEATURES.md` — every user-facing feature; update it in the same branch as any feature change.
