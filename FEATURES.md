@@ -60,7 +60,7 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 - Permission status updates live, with a button to fix anything that's missing.
 - Open Puhe at login.
 
-## Accuracy (next version)
+## Accuracy
 
 - A new speech model, Parakeet Ultra: in our test with 100 Finnish recordings it got a third fewer words wrong than the model before it. English is as good as it was.
 - If you already use Puhe, the new model (about 630 MB) downloads in the background after you update, and you can keep dictating meanwhile. The menu and Settings show how far it is. It pauses while you're offline, on a phone hotspot or in Low Data Mode, and the old model is deleted afterwards. If the new model can't run on your Mac, Puhe keeps the old one and tells you in Settings.
