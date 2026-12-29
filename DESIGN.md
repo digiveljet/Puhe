@@ -165,7 +165,7 @@ Keycaps 5 pt, controls 6 pt, panels 10 pt (content clipped to the radius), overl
 `site/` has its own look; the rules above are for the app. **Air first:** a black page (`#050506`), a few huge light words, and one picture that carries the colour.
 
 - **Type:** Commissioner (self-hosted, OFL), weight 250, tracking -0.04em or tighter. The first and last headlines fill the width (17.4vw); statements are up to 7.5rem. Supporting text is small, dim and set far to the side. One statement per screen, 9 to 19rem apart.
-- **The picture:** a black fn key on a coral field (`#FFB07A` to `#C33BD0`). It is the demo: held, light leaks out from under it and the dictated words land in the headline. Never add a second field or a second picture.
+- **The picture:** a black fn key on a coral field (`#FFB07A` to `#C33BD0`), modelled and rendered in Blender (`scripts/make-key.py`) and lit by the colours of the field. One solid shape seen from slightly in front: the base frames the top on all four sides. It is the demo: held, light leaks out from under it and the dictated words land in the headline. Never add a second field or a second picture.
 - **Colour:** coral `#FF7A5F` for the caret, strike-throughs and corrected words. The orb's blue and violet appear only in the orb.
 - **The orb:** drawn far bigger than the page and cropped by its edge, at the top and at the end. Both drift calmly while they are on the screen, and the top one comes alive while the key is held. They stop off the screen and with Reduce Motion.
 - **Not here:** cards, icons with captions, labels above headings, gradient text, scroll animations.
