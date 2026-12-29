@@ -46,7 +46,7 @@ class AppState: ObservableObject {
     @Published var isTranscriptionEngineReady: Bool = false
     /// 0...1 while a better speech model downloads in the background.
     @Published private(set) var modelUpgradeProgress: Double?
-    private var isUpgradingModel = false
+    @Published private(set) var isUpgradingModel = false
     @Published var engineError: String?
     /// Technical detail of the last failed recording, transcription or setting, shown in Settings.
     @Published var lastProblem: String?
@@ -100,7 +100,7 @@ class AppState: ObservableObject {
     private(set) var recordingStartTime: Date?
     private var hideTask: Task<Void, Never>?
     private var liveTextTask: Task<Void, Never>?
-    private(set) var isStartingEngine = false
+    @Published private(set) var isStartingEngine = false
     /// Bumped on cancel so a transcription that finishes afterwards is dropped.
     private var transcriptionGeneration = 0
 
@@ -119,6 +119,44 @@ class AppState: ObservableObject {
         try SpeechModel.current.markInstalled()
         setupPhase = .complete
         isSetupComplete = true
+    }
+
+    // MARK: - Speech Model
+
+    @Published private var setup: SetupService?
+
+    var isDownloadingModel: Bool {
+        if case .downloadingModel = setupPhase { true } else { false }
+    }
+
+    /// Also fetches a fresh copy of an installed model. The old one keeps working until the new one is complete.
+    func downloadModel() {
+        guard setup == nil else { return }
+        let service = SetupService(appState: self)
+        setup = service
+        Task {
+            await service.runSetup()
+            setup = nil
+        }
+    }
+
+    func cancelModelDownload() { setup?.cancel() }
+
+    /// Not while something uses the model or is about to. An earlier model stays: it is there because a newer one is
+    /// on its way or doesn't run on this Mac, and Puhe can't download it again.
+    var canRemoveModel: Bool {
+        setup == nil && !isStartingEngine && !isUpgradingModel
+            && recordingState != .recording && recordingState != .transcribing
+    }
+
+    func removeModel() async {
+        guard canRemoveModel, SpeechModel.installed == nil || SpeechModel.installed == .current else { return }
+        isTranscriptionEngineReady = false
+        isSetupComplete = false
+        engineError = nil
+        setupPhase = .notStarted
+        SpeechModel.removeAll()
+        await TranscriptionService.shared.shutdown()
     }
 
     /// Frees the space of earlier models, and of the Python engine (`venv`, `models`) from before the native one.
@@ -217,14 +255,19 @@ class AppState: ObservableObject {
         }
     }
 
-    func startTranscriptionEngine() async {
-        guard !isStartingEngine, !isTranscriptionEngineReady else { return }
+    /// `reload` switches to a model that was just downloaded; until then the running one keeps working.
+    func startTranscriptionEngine(reload: Bool = false) async {
+        guard !isStartingEngine, reload || !isTranscriptionEngineReady else { return }
         isStartingEngine = true
         engineError = nil
         defer { isStartingEngine = false }
 
         do {
-            try await TranscriptionService.shared.start()
+            if reload {
+                try await TranscriptionService.shared.load(.current)
+            } else {
+                try await TranscriptionService.shared.start()
+            }
             isTranscriptionEngineReady = true
             if SpeechModel.installed == .current {
                 removeOldEngines()
@@ -256,7 +299,7 @@ class AppState: ObservableObject {
 
         guard isTranscriptionEngineReady else {
             if !isSetupComplete {
-                show(.error("Finish setup in Puhe settings first"), hideAfter: 3)
+                show(.error("Puhe has no speech model yet. Download it in Settings."), hideAfter: 3)
                 NotificationCenter.default.post(name: .openSettings, object: nil)
             } else if isStartingEngine {
                 show(.error("Engine is still starting, try again in a moment"), hideAfter: 3)

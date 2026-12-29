@@ -34,7 +34,7 @@ final class SetupService {
             }
             appState.downloadProgress = nil
             try appState.markSetupComplete()
-            await appState.startTranscriptionEngine()
+            await appState.startTranscriptionEngine(reload: true)
         } catch {
             appState.downloadProgress = nil
             appState.setupPhase = isCancelled ? .notStarted : .failed(error.localizedDescription)

@@ -13,7 +13,7 @@ final class TranscriptionService {
 
     /// Downloads the current model if needed. Compiling for this Mac's Neural Engine happens here too and takes a while once.
     static func downloadModel(progress: @escaping ProgressHandler) async throws {
-        try await AsrModels.download(to: SpeechModel.current.directory, version: SpeechModel.current.version) { step in
+        try await SpeechModel.current.download { step in
             // FluidAudio counts the download as the first half and compiling as the second.
             guard case .downloading = step.phase else { return progress(step) }
             progress(DownloadProgress(fractionCompleted: min(1, step.fractionCompleted * 2), phase: step.phase))

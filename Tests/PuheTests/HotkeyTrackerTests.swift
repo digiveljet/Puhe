@@ -85,6 +85,13 @@ final class HotkeyTrackerTests: XCTestCase {
         XCTAssertEqual(SpeechModel.ultra.directory.lastPathComponent, "parakeet-ultra")
     }
 
+    func testShownEngineVersionIsTheOneWeBuildWith() throws {
+        let resolved = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Package.resolved")
+        struct Resolved: Decodable { struct Pin: Decodable { struct State: Decodable { let version: String? }; let identity: String; let state: State }; let pins: [Pin] }
+        let pins = try JSONDecoder().decode(Resolved.self, from: Data(contentsOf: resolved)).pins
+        XCTAssertEqual(SpeechModel.engineVersion, pins.first { $0.identity == "fluidaudio" }?.state.version)
+    }
+
     func testRecentAudioKeepsTheLastTwelveSeconds() {
         var audio = RecentAudio()
         let recording = (0..<60 * 16000).map(Float.init)

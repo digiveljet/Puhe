@@ -6,7 +6,7 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            if appState.isSetupComplete && onboardingComplete {
+            if onboardingComplete {
                 SettingsView()
                     .transition(.opacity)
             } else {
@@ -14,7 +14,7 @@ struct ContentView: View {
                     .transition(.opacity)
             }
         }
-        .animation(.easeOut(duration: 0.25), value: appState.isSetupComplete && onboardingComplete)
+        .animation(.easeOut(duration: 0.25), value: onboardingComplete)
         .frame(width: 520)
         .background(WindowGround())
         .tint(Theme.accent)
@@ -39,7 +39,7 @@ struct SettingsView: View {
                 .padding(.top, 40)
                 .padding(.bottom, 18)
 
-            if !appState.isTranscriptionEngineReady, let error = appState.engineError {
+            if let error = headerProblem {
                 Text(error)
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.warning)
@@ -69,6 +69,7 @@ struct SettingsView: View {
                     microphoneSection
                     afterSection
                     permissionsSection
+                    SpeechModelSection()
                     generalSection
                     footer
                 }
@@ -106,9 +107,24 @@ struct SettingsView: View {
         }
     }
 
+    /// Why there is no dictation right now, if something went wrong.
+    private var headerProblem: String? {
+        if appState.isTranscriptionEngineReady || appState.isDownloadingModel { return nil }
+        if case .failed(let details) = appState.setupPhase { return SetupError.headline(for: details) }
+        return appState.engineError
+    }
+
     @ViewBuilder
     private var engineStatus: some View {
-        if appState.isTranscriptionEngineReady {
+        if appState.isDownloadingModel {
+            StatusPill(color: Theme.warning, text: appState.downloadProgress.map { "Downloading \(Int($0 * 100))%" } ?? "Preparing…")
+        } else if !appState.isSetupComplete {
+            HStack(spacing: 8) {
+                StatusPill(color: Theme.danger, text: "No speech model")
+                Button(headerProblem == nil ? "Download" : "Try Again") { appState.downloadModel() }
+                    .buttonStyle(.puhePrimary)
+            }
+        } else if appState.isTranscriptionEngineReady {
             StatusPill(color: Theme.success, text: "Ready")
         } else if let error = appState.engineError {
             HStack(spacing: 8) {

@@ -8,7 +8,6 @@ struct OnboardingView: View {
     @AppStorage(completedKey) private var completed = false
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.controlActiveState) private var windowState
-    @State private var setupService: SetupService?
     @State private var appeared = Date()
 
     private enum Step: Int, CaseIterable { case microphone, accessibility, model, tryIt }
@@ -52,7 +51,7 @@ struct OnboardingView: View {
                         detail: "About 630 MB, once. After that Puhe works offline.") {
                     modelButton
                 } extra: {
-                    modelStatus
+                    ModelDownloadStatus()
                 }
                 PanelDivider()
                 StepRow(mark: mark(.tryIt), title: "Try it", detail: tryItDetail) {
@@ -104,13 +103,6 @@ struct OnboardingView: View {
         PuheButtonStyle(kind: step == currentStep ? .primary : .secondary)
     }
 
-    private var isSettingUp: Bool {
-        switch appState.setupPhase {
-        case .downloadingModel: true
-        default: false
-        }
-    }
-
     private var triedIt: Bool {
         appState.lastTranscription.map { $0.timestamp > appeared } ?? false
     }
@@ -125,54 +117,15 @@ struct OnboardingView: View {
 
     @ViewBuilder
     private var modelButton: some View {
-        if isSettingUp {
-            Button("Cancel") { setupService?.cancel() }
+        if appState.isDownloadingModel {
+            Button("Cancel") { appState.cancelModelDownload() }
                 .buttonStyle(.puhe)
         } else if case .failed = appState.setupPhase {
-            Button("Try Again", action: startSetup)
+            Button("Try Again", action: appState.downloadModel)
                 .buttonStyle(.puhePrimary)
         } else {
-            Button("Download", action: startSetup)
+            Button("Download", action: appState.downloadModel)
                 .buttonStyle(style(for: .model))
-        }
-    }
-
-    @ViewBuilder
-    private var modelStatus: some View {
-        if isSettingUp {
-            VStack(alignment: .leading, spacing: 6) {
-                if case .downloadingModel = appState.setupPhase, let progress = appState.downloadProgress {
-                    ProgressView(value: progress)
-                    Text("Downloading \(appState.downloadProgressText ?? "")")
-                } else {
-                    ProgressView().progressViewStyle(.linear)
-                    Text(appState.setupPhase.description).lineLimit(1).truncationMode(.middle)
-                }
-            }
-            .font(.system(size: 11.5).monospacedDigit())
-            .foregroundStyle(Theme.textSecondary)
-            .transition(.opacity)
-        } else if case .failed(let details) = appState.setupPhase {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(SetupError.headline(for: details))
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Theme.warning)
-                DisclosureGroup("Details") {
-                    ScrollView {
-                        Text(details)
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(Theme.textSecondary)
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(maxHeight: 96)
-                    Button("Copy Details") { appState.copyToClipboard(details) }
-                        .buttonStyle(.puhe)
-                }
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.textSecondary)
-            }
-            .transition(.opacity)
         }
     }
 
@@ -196,15 +149,6 @@ struct OnboardingView: View {
             }
             .font(.system(size: 12))
             .foregroundStyle(Theme.textSecondary)
-        }
-    }
-
-    private func startSetup() {
-        let service = SetupService(appState: appState)
-        setupService = service
-        Task {
-            await service.runSetup()
-            setupService = nil
         }
     }
 }
