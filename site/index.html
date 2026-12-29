@@ -4,278 +4,264 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Puhe: free, private dictation for the Mac</title>
-<meta name="description" content="Hold a key, speak, and your words appear wherever you're typing. Free and open source. Speech recognition runs entirely on your Mac.">
+<meta name="description" content="Hold a key, speak, and your words appear wherever you’re typing. Free and open source. Speech recognition runs entirely on your Mac.">
 <link rel="canonical" href="https://puhe.kivivuori.fi/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://puhe.kivivuori.fi/">
 <meta property="og:title" content="Puhe: free, private dictation for the Mac">
-<meta property="og:description" content="Hold a key, speak, and your words appear wherever you're typing.">
+<meta property="og:description" content="Hold a key, speak, and your words appear wherever you’re typing.">
 <meta property="og:image" content="https://puhe.kivivuori.fi/og.png">
-<meta property="og:image:alt" content="A glowing orb of particles next to the words: Hold a key, speak, and your words appear wherever you're typing.">
+<meta property="og:image:alt" content="The words “Talk. It types.” in large thin letters above a black fn key on a glowing coral background.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#08090A">
+<meta name="theme-color" content="#050506">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/commissioner-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face { font-family: Commissioner; font-weight: 200 500; font-display: swap; src: url(fonts/commissioner-cyrillic.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: Commissioner; font-weight: 200 500; font-display: swap; src: url(fonts/commissioner-greek.woff2) format('woff2'); unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF; }
+@font-face { font-family: Commissioner; font-weight: 200 500; font-display: swap; src: url(fonts/commissioner-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Commissioner; font-weight: 200 500; font-display: swap; src: url(fonts/commissioner-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 :root {
-  --ground: #08090A; --panel: #0F1011; --raised: #16171A;
-  --line: rgb(255 255 255 / .07); --line-strong: rgb(255 255 255 / .14);
-  --text: #F7F8F8; --dim: #8A8F98; --accent: #6E59FF; --accent-text: #A99BFF; --danger: #EB5757;
+  --ground: #050506; --text: #F5F3F0; --dim: #97949A; --faint: #6E6B72; --coral: #FF7A5F;
+  --pad: clamp(1.25rem, 4.2vw, 5rem); --gap: clamp(9rem, 19vw, 19rem);
   --out: cubic-bezier(.16, 1, .3, 1);
-  color-scheme: dark; accent-color: var(--accent); scrollbar-color: #2A2C31 var(--ground);
+  color-scheme: dark; accent-color: var(--coral); scrollbar-color: #2C2A2E var(--ground);
 }
 * { box-sizing: border-box; margin: 0; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  background: var(--ground); color: var(--text);
-  font: 400 1.0625rem/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  background: var(--ground); color: var(--text); font: 300 1.125rem/1.55 Commissioner, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased; overflow-x: clip;
 }
-::selection { background: var(--accent); color: #fff; }
-:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; border-radius: 6px; }
-a { color: var(--accent-text); text-decoration-color: rgb(169 155 255 / .4); text-underline-offset: .2em; }
+::selection { background: var(--coral); color: #16080A; }
+:focus-visible { outline: 2px solid var(--coral); outline-offset: 5px; border-radius: 6px; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .28em; text-decoration-color: var(--faint); transition: text-decoration-color .2s; }
 a:hover { text-decoration-color: currentColor; }
-.wrap { width: min(1120px, 100% - 3rem); margin-inline: auto; }
-h1, h2 { font-weight: 600; text-wrap: balance; }
-h1 { font-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.25rem); line-height: 1.04; letter-spacing: -.034em; }
-h2 { font-size: clamp(1.875rem, 1.4rem + 1.7vw, 2.75rem); line-height: 1.1; letter-spacing: -.026em; }
+h1, h2, .big { font-weight: 250; letter-spacing: -.04em; }
+h2, .big { font-size: clamp(2.6rem, 7.2vw, 7.5rem); line-height: 1.04; text-wrap: balance; }
 p { text-wrap: pretty; }
-.dim { color: var(--dim); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(1rem, 2vw, 2rem); padding-inline: var(--pad); }
+.note { font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem); line-height: 1.5; color: var(--dim); }
 
-header { display: flex; align-items: center; justify-content: space-between; padding-block: 1.25rem; }
-.brand { display: flex; align-items: center; gap: .6rem; font-weight: 600; letter-spacing: -.01em; }
-.brand img { width: 30px; height: 30px; }
-header a { color: var(--dim); text-decoration: none; padding: .5rem 0; }
-header a:hover { color: var(--text); }
+header { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: clamp(1.25rem, 2.6vw, 2.5rem) var(--pad); font-weight: 400; }
+.brand { font-size: 1.5rem; letter-spacing: -.03em; }
+header a { padding-block: .5rem; }
 
-.hero { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 2rem 4rem; align-items: center; padding-block: 1.5rem 7rem; }
-.hero .lead { margin-top: 1.5rem; font-size: 1.1875rem; line-height: 1.55; color: #B4B8C0; max-width: 32em; }
-.get { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: 2.25rem; }
+/* The orb, far bigger than the page. It drifts, and comes alive while the key is held. */
+.dust { position: absolute; pointer-events: none; }
+.top { top: 0; right: 0; width: 100%; height: 62vw; overflow: hidden; z-index: -1; }
+.top canvas { position: absolute; width: 78vw; height: 78vw; right: -8vw; top: -46vw; opacity: .75; transition: opacity .7s; }
+.live .top canvas { opacity: 1; }
+
+h1 { height: 1em; padding-inline: var(--pad); margin-top: clamp(2rem, min(4.2vw, 5.4vh), 7rem); font-size: 17.4vw; line-height: 1; letter-spacing: -.052em; white-space: nowrap; }
+#line { display: inline-block; margin-left: -.035em; transform-origin: 0 78%; }
+#line.landed { animation: land .6s var(--out); }
+@keyframes land { from { opacity: 0; filter: blur(.09em); letter-spacing: -.02em; } }
+.caret { display: inline-block; width: .028em; height: .84em; margin-left: .04em; vertical-align: -.1em; background: var(--coral); }
+
+.stage { margin-top: clamp(3rem, min(4.4vw, 6vh), 7rem); align-items: start; }
+.lead { grid-column: 1 / 5; display: flex; flex-direction: column; align-items: flex-start; gap: clamp(2rem, 3.4vw, 3.5rem); }
+.lead p:first-child { font-size: clamp(1.5rem, 2.15vw, 2.25rem); line-height: 1.28; letter-spacing: -.018em; }
 .button {
-  display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.35rem; border-radius: 9px;
-  background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; transition: background .16s, transform .16s var(--out);
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 2.5rem; min-height: 68px; padding: 0 1.9rem 0 2.1rem; border-radius: 34px;
+  background: var(--text); color: #0B090A; font-size: 1.25rem; font-weight: 400; letter-spacing: -.01em; text-decoration: none; transition: background .2s, transform .2s var(--out);
 }
-.button:hover { background: #7D6AFF; }
-.button:active { transform: scale(.975); }
-.needs { margin-top: 1.25rem; font-size: .9375rem; color: var(--dim); }
+.button:hover { background: var(--coral); }
+.button:active { transform: scale(.98); }
+.button svg { width: 20px; height: 20px; transition: transform .3s var(--out); }
+.button:hover svg { transform: translateY(3px); }
+.needs { font-size: 1rem; color: var(--dim); }
 
-/* The demo: the app being typed in, the overlay, the key. */
-.stage { display: flex; flex-direction: column; align-items: center; user-select: none; -webkit-user-select: none; }
-.doc {
-  width: 100%; max-width: 440px; min-height: 8.1rem; padding: 1.1rem 1.25rem; border: 1px solid var(--line); border-radius: 12px;
-  background: var(--panel); line-height: 1.55; color: var(--dim); white-space: pre-line;
+.field {
+  grid-column: 6 / -1; margin-right: calc(-1 * var(--pad)); position: relative; height: clamp(480px, 44vw, 760px); overflow: hidden; color: #1A070A;
+  background: linear-gradient(205deg, #FFB07A 0%, #FF7A5F 34%, #F4456F 72%, #C33BD0 112%);
 }
-.doc b { font-weight: 400; color: var(--text); }
-.doc b.new { animation: land .5s var(--out); }
-@keyframes land { from { background: rgb(110 89 255 / .4); } }
-.caret { display: inline-block; width: 2px; height: 1.15em; margin-left: 1px; vertical-align: -.2em; background: var(--accent-text); }
-.orb { width: 440px; max-width: 100%; height: 380px; margin-block: -40px -62px; opacity: .38; transition: opacity .5s; pointer-events: none; }
-.live .orb { opacity: 1; }
+.field::before { content: ""; position: absolute; inset: -20%; background: radial-gradient(closest-side, #FFF1DC, rgb(255 214 170 / .55) 34%, transparent 72%); translate: 0 -14%; opacity: .12; scale: .72; transition: opacity .5s, scale .9s var(--out); }
+.live .field::before { opacity: .95; scale: 1; }
+.field small { position: absolute; bottom: clamp(1.1rem, 2vw, 2rem); font-size: 1rem; font-weight: 400; }
+.field small:first-of-type { left: clamp(1.25rem, 2.2vw, 2.25rem); font-size: 1.5rem; font-weight: 300; letter-spacing: -.02em; line-height: 1; }
+.field small:last-of-type { right: var(--pad); }
+
+.key { --k: clamp(200px, min(21vw, 29vh), 380px); position: absolute; left: 50%; top: clamp(5.25rem, 6vw, 8rem); width: var(--k); height: var(--k); translate: -50% 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.key:focus-visible { outline-color: #1A070A; outline-offset: calc(var(--k) * .16); border-radius: calc(var(--k) * .2); }
+.key::before {
+  content: ""; position: absolute; inset: calc(var(--k) * .06) calc(var(--k) * -.012) calc(var(--k) * -.115); border-radius: calc(var(--k) * .19);
+  background: linear-gradient(90deg, #040304, #1E1B1E 9%, #0A090A 24%, #0A090A 76%, #1E1B1E 91%, #040304);
+  box-shadow: 0 calc(var(--k) * .05) calc(var(--k) * .08) rgb(74 0 26 / .6), 0 calc(var(--k) * .2) calc(var(--k) * .28) rgb(86 0 40 / .5); transition: box-shadow .2s;
+}
+.cap {
+  position: absolute; inset: 0; border-radius: calc(var(--k) * .18); background: linear-gradient(172deg, #39353A, #1B191C 38%, #121113);
+  box-shadow: inset 0 1px 0 rgb(255 236 225 / .38), inset 0 0 0 1px rgb(255 255 255 / .04), inset 0 calc(var(--k) * -.012) calc(var(--k) * .02) rgb(0 0 0 / .8); transition: transform .16s var(--out);
+}
+.cap::before {
+  content: ""; position: absolute; inset: calc(var(--k) * .042) calc(var(--k) * .05) calc(var(--k) * .07); border-radius: calc(var(--k) * .135);
+  background: radial-gradient(130% 100% at 50% -8%, #131214, #1C1A1D 48%, #2A272B); box-shadow: inset 0 calc(var(--k) * .014) calc(var(--k) * .03) rgb(0 0 0 / .65), 0 1px 0 rgb(255 240 230 / .1);
+}
+.cap svg { position: absolute; right: 15%; top: 14%; width: 15%; height: 15%; color: #EDE8E6; }
+.cap b { position: absolute; left: 15%; bottom: 15%; color: #F5F1EF; font: 300 calc(var(--k) * .15)/1 Commissioner, system-ui, sans-serif; letter-spacing: -.01em; }
+.down .cap { transform: translateY(calc(var(--k) * .085)); }
+.down .key::before { box-shadow: 0 calc(var(--k) * .02) calc(var(--k) * .03) rgb(74 0 26 / .7), 0 calc(var(--k) * .06) calc(var(--k) * .12) rgb(86 0 40 / .4); }
+
+/* The app's own overlay chip, in the app's own font. */
 .chip {
-  display: flex; align-items: center; gap: .6rem; height: 36px; padding: 0 .9rem; border: 1px solid rgb(255 255 255 / .09); border-radius: 18px;
-  background: var(--panel); font-size: .875rem; white-space: nowrap; opacity: 0; transform: scale(.94); transition: opacity .2s, transform .35s var(--out);
+  position: absolute; left: 50%; top: clamp(1.5rem, 2.1vw, 2.5rem); translate: -50% 0; display: flex; align-items: center; gap: .65rem; height: 40px; padding: 0 1rem; border-radius: 20px;
+  background: #0F1011; color: #F7F8F8; font: 400 .9375rem/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; white-space: nowrap; opacity: 0; scale: .92; transition: opacity .2s, scale .35s var(--out);
 }
-.chip.on { opacity: 1; transform: none; }
-.chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--danger); }
+.chip.on { opacity: 1; scale: 1; }
+.chip i { width: 9px; height: 9px; border-radius: 50%; background: #EB5757; }
 .chip time { font-weight: 500; font-variant-numeric: tabular-nums; }
-.chip .said { display: flex; justify-content: flex-end; max-width: 250px; overflow: hidden; }
-.chip .said span { flex: none; }
-.chip .said.long { mask-image: linear-gradient(90deg, transparent, #000 32px); }
-.chip kbd { font-family: inherit; font-size: .75rem; font-weight: 500; line-height: 1; padding: .3rem .4rem; border: 1px solid rgb(255 255 255 / .1); border-radius: 5px; background: rgb(255 255 255 / .06); color: #B4B8C0; }
-.chip svg { width: 13px; height: 13px; color: var(--accent-text); }
-.hold { display: flex; align-items: center; gap: 1rem; margin-top: 1.5rem; padding: 0; border: 0; background: none; color: var(--dim); font: inherit; font-size: .9375rem; text-align: left; cursor: pointer; touch-action: none; -webkit-touch-callout: none; }
-.hold strong { display: block; color: var(--text); font-weight: 500; }
+.chip kbd { font: inherit; font-size: .75rem; padding: .3rem .42rem; border: 1px solid rgb(255 255 255 / .12); border-radius: 5px; background: rgb(255 255 255 / .06); color: #B4B8C0; }
+.chip em { font-style: normal; color: #8A8F98; }
+.chip svg { width: 13px; height: 13px; color: #A99BFF; }
 
-.key {
-  display: flex; flex-direction: column; justify-content: space-between; width: 64px; height: 64px; padding: 8px 9px; border-radius: 10px;
-  border: 1px solid var(--line-strong); background: linear-gradient(#1E2024, #16171A); color: var(--dim); font-size: .8125rem; line-height: 1;
-  box-shadow: 0 4px 0 -1px #050506, 0 10px 18px rgb(0 0 0 / .45); transition: transform .12s var(--out), box-shadow .12s, background .2s, color .2s;
-}
-.key svg { width: 15px; height: 15px; align-self: flex-end; }
-.key span { align-self: flex-start; }
-.hold .key { color: var(--text); }
-.down .hold .key { transform: translateY(3px); background: var(--accent); color: #fff; box-shadow: 0 1px 0 -1px #050506, 0 3px 8px rgb(0 0 0 / .45); }
+section { padding-top: var(--gap); }
+.wide { grid-column: 1 / 12; }
+.push { grid-column: 3 / -1; }
+.under { grid-column: 8 / -1; margin-top: clamp(3rem, 5vw, 6rem); }
+.push + .under { grid-column: 3 / 8; }
+s { color: var(--faint); text-decoration-thickness: .035em; text-decoration-color: var(--coral); }
+mark { background: none; color: var(--coral); }
 
-section { padding-block: clamp(4.5rem, 9vw, 8rem); border-top: 1px solid var(--line); }
-section > .wrap > p.intro { margin-top: 1rem; max-width: 36em; color: #B4B8C0; }
+.keys { padding-block: 0; list-style: none; row-gap: clamp(3.5rem, 7vw, 8rem); }
+.keys li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
+.keys .big { grid-column: 1 / 8; }
+.keys .note { grid-column: 8 / -1; max-width: 24em; }
+.keys .big span { color: var(--faint); }
 
-.pairs { margin-top: 3rem; padding: 0; list-style: none; }
-.pairs li { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem 4rem; padding-block: 1.6rem; border-top: 1px solid var(--line); font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem); line-height: 1.45; letter-spacing: -.008em; }
-.pairs p:first-child { color: var(--dim); }
-.pairs s { text-decoration-color: var(--danger); text-decoration-thickness: 1.5px; }
-.pairs mark { background: none; color: var(--accent-text); }
-
-.keys { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 3rem 5rem; align-items: center; }
-.board { display: grid; gap: 8px; overflow: hidden; mask-image: linear-gradient(90deg, #000 62%, transparent); }
-.board div { display: flex; gap: 8px; }
-.board .key { flex: none; width: 72px; height: 72px; opacity: .8; }
-.board .on { opacity: 1; color: var(--text); border-color: var(--accent-text); }
-.board .fn { background: var(--accent); border-color: transparent; color: #fff; }
-.board .gap { margin-top: 26px; }
-.keys dl { margin-top: 2rem; }
-.keys dt { font-weight: 600; margin-top: 1.4rem; }
-.keys dd { margin: 0; color: #B4B8C0; }
-
-.speech { display: flex; flex-wrap: wrap; gap: .05em .55em; margin: 2.75rem 0 0; padding: 0; list-style: none; font-size: clamp(1.75rem, 1rem + 3.4vw, 3.5rem); font-weight: 600; line-height: 1.22; letter-spacing: -.028em; color: #5F646E; }
-.speech li { transition: color .25s; }
+.speech { display: flex; flex-wrap: wrap; gap: .12em .5em; padding: 0; list-style: none; font-size: clamp(2.2rem, 6.1vw, 6.4rem); font-weight: 220; line-height: 1.16; letter-spacing: -.04em; color: var(--faint); }
+.speech li { transition: color .3s; }
 .speech li:hover, .speech .fi { color: var(--text); }
 
-.private { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 1.5rem 5rem; }
-.private p + p { margin-top: 1.1rem; }
-.private div { color: #B4B8C0; }
+.end { position: relative; overflow: hidden; margin-top: calc(var(--gap) * .5); padding-top: calc(var(--gap) * .5); }
+.end .dust { width: 104vw; height: 104vw; left: -2vw; top: clamp(20rem, 33vw, 40rem); }
+.end .row { position: relative; row-gap: clamp(3rem, 5vw, 5.5rem); padding-bottom: clamp(20rem, 44vw, 48rem); }
+.end h2 { grid-column: 1 / -1; font-size: 17.4vw; line-height: 1; letter-spacing: -.052em; margin-left: -.035em; }
+.end .get { grid-column: 1 / 6; }
+.end .brew { grid-column: 6 / -1; }
+.command { display: flex; align-items: center; gap: 1.25rem; font: 400 clamp(.875rem, 1.25vw, 1.125rem)/1.4 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: -.01em; color: var(--text); }
+.command code { font: inherit; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.command button { flex: none; min-height: 44px; padding: 0 .25rem; border: 0; background: none; color: var(--coral); font: 400 1rem Commissioner, system-ui, sans-serif; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em; }
+.brew .note { margin-top: .75rem; }
+footer { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 3rem; padding: 9rem var(--pad) 2.5rem; font-size: 1rem; color: #B9B5BC; background: linear-gradient(transparent, var(--ground) 72%); }
 
-.end { text-align: center; }
-.end img { width: 112px; height: 112px; }
-.end h2 { margin-top: 1rem; }
-.end p { margin: 1rem auto 0; max-width: 34em; color: #B4B8C0; }
-.end .get { justify-content: center; }
-footer { padding-block: 2rem 3rem; border-top: 1px solid var(--line); font-size: .9375rem; color: var(--dim); }
-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; }
-
-@media (max-width: 900px) {
-  .hero, .keys, .private { grid-template-columns: minmax(0, 1fr); }
-  .hero { padding-block: 1rem 4.5rem; gap: 3rem; }
-}
-@media (max-width: 640px) {
-  .wrap { width: min(1120px, 100% - 2.5rem); }
-  .pairs li { grid-template-columns: 1fr; }
-  .orb { width: 340px; height: 290px; }
-  .chip .said { max-width: 170px; }
-  .board { mask-image: linear-gradient(90deg, #000 78%, transparent); }
+@media (max-width: 860px) {
+  .lead { grid-column: 1 / -1; }
+  .lead p:first-child { font-size: 1.625rem; max-width: 22em; }
+  .field { grid-column: 1 / -1; margin: clamp(3rem, 9vw, 5rem) calc(-1 * var(--pad)) 0; height: 520px; }
+  .wide, .push, .under, .push + .under, .keys .big, .keys .note, .end .get, .end .brew { grid-column: 1 / -1; }
+  .under { margin-top: 2rem; }
+  .keys .note { margin-top: .75rem; }
+  .top canvas { width: 130vw; height: 130vw; top: -78vw; right: -30vw; }
+  .top { height: 90vw; }
+  .end .dust { width: 170vw; height: 170vw; left: -35vw; top: 26rem; }
+  .end .row { padding-bottom: 24rem; }
+  .command { flex-wrap: wrap; column-gap: 1.25rem; row-gap: 0; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
 </style>
 </head>
-<body>
-<header class="wrap">
-  <span class="brand"><img src="icon.png" alt="" width="30" height="30">Puhe</span>
+<body id="page">
+<div class="dust top" aria-hidden="true"><canvas id="orb"></canvas></div>
+<header>
+  <span class="brand">Puhe</span>
   <a href="https://github.com/digiveljet/Puhe">GitHub</a>
 </header>
 
 <main>
-<div class="wrap hero">
-  <div>
-    <h1>Hold a key, speak, and your words appear wherever you’re typing.</h1>
-    <p class="lead">Puhe is a small dictation app for the Mac. Speech recognition runs on your Mac, so your voice never leaves it.</p>
-    <div class="get">
-      <a class="button" href="https://github.com/digiveljet/Puhe/releases/latest">Download for Mac</a>
-      <a href="https://github.com/digiveljet/Puhe">Read the source</a>
-    </div>
-    <p class="needs">Free and open source. Needs Apple silicon and macOS 14 or later.</p>
-  </div>
+<h1><span class="sr">Talk. It types.</span><span id="line" aria-hidden="true">Talk. It types.</span></h1>
 
-  <div class="stage" id="stage" role="group" aria-label="Demo">
-    <div class="doc" id="doc" aria-hidden="true">Hi Anna,
-<span class="caret"></span></div>
-    <canvas class="orb" id="orb" aria-hidden="true"></canvas>
-    <div class="chip" id="chip" aria-hidden="true"></div>
-    <button class="hold" id="hold" type="button">
-      <span class="key"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8" cy="8" r="6.4"/><ellipse cx="8" cy="8" rx="2.8" ry="6.4"/><path d="M1.6 8h12.8M2.6 4.8h10.8M2.6 11.2h10.8"/></svg><span>fn</span></span>
-      <span><strong>Hold to try it</strong>A scripted demo. It doesn’t use your microphone.</span>
+<div class="row stage">
+  <div class="lead">
+    <p>Hold a key, speak, and your words appear wherever you’re typing. Puhe runs on your Mac, so your voice never leaves it.</p>
+    <a class="button" href="https://github.com/digiveljet/Puhe/releases/latest">Download for Mac <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v13M4.5 10.8 10 16.3l5.5-5.5"/></svg></a>
+    <p class="needs">Free and open source.<br>Apple silicon, macOS 14 or later.</p>
+  </div>
+  <div class="field" role="group" aria-label="Demo">
+    <button class="key" id="hold" type="button" aria-label="Hold the fn key to try a scripted demo">
+      <span class="cap"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width=".8" aria-hidden="true"><circle cx="8" cy="8" r="7"/><ellipse cx="8" cy="8" rx="3.1" ry="7"/><path d="M1 8h14M2.1 4.4h11.8M2.1 11.6h11.8"/></svg><b>fn</b></span>
     </button>
+    <div class="chip" id="chip" aria-hidden="true"></div>
+    <small>Hold it.</small>
+    <small>Scripted demo, no microphone</small>
     <p class="sr" role="status" id="status"></p>
   </div>
 </div>
 
-<section>
-  <div class="wrap">
-    <h2>Say it messy. Get it clean.</h2>
-    <p class="intro">First what the speech model heard, then what Puhe typed.</p>
-    <ul class="pairs">
-      <li><p>I was, <s>uh,</s> thinking that we could <s>uh</s> move the meeting.</p><p>I was thinking that we could move the meeting.</p></li>
-      <li lang="fi"><p>Se on niinku tota, <s>ÖÖH,</s> vähän vaikea juttu.</p><p>Se on niinku tota, vähän vaikea juttu.</p></li>
-      <li><p>Deploy the <s>superbase</s> functions and then restart the Kubernetes cluster on <s>Versal</s>.</p><p>Deploy the <mark>Supabase</mark> functions and then restart the Kubernetes cluster on <mark>Vercel</mark>.</p></li>
-      <li><p><s>My work email.</s></p><p><mark>hello@example.com</mark></p></li>
-    </ul>
-    <p class="intro">The last two come from your own dictionary: names and jargon spelled your way, and short phrases that turn into longer text. Pause for about three seconds after a sentence, and the next one starts a new paragraph.</p>
-  </div>
+<section class="row">
+  <p class="big wide">I was, <s>uh,</s> thinking that we could <s>uh</s> move the meeting.</p>
+  <p class="note under">Puhe leaves out the “um” and the false starts, in Finnish too. Pause after a sentence, and the next one starts a new paragraph.</p>
+</section>
+
+<section class="row">
+  <p class="big push">Deploy the <s>superbase</s> <mark>Supabase</mark> functions.</p>
+  <p class="note under">Your own dictionary spells names and jargon your way. It can turn “my work email” into the address, too.</p>
 </section>
 
 <section>
-  <div class="wrap keys">
-    <div class="board" aria-hidden="true">
-      <div><span class="key on"><span></span><span>esc</span></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span></div>
-      <div class="gap"><span class="key on" style="width:152px"><span></span><span>shift</span></span><span class="key"><span></span><span>Z</span></span><span class="key"><span></span><span>X</span></span><span class="key"><span></span><span>C</span></span><span class="key"><span></span><span>V</span></span></div>
-      <div><span class="key fn on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="6.4"/><ellipse cx="8" cy="8" rx="2.8" ry="6.4"/><path d="M1.6 8h12.8M2.6 4.8h10.8M2.6 11.2h10.8"/></svg><span>fn</span></span><span class="key"><span></span><span>control</span></span><span class="key"><span></span><span>option</span></span><span class="key" style="width:90px"><span></span><span>command</span></span><span class="key" style="width:220px"></span></div>
-    </div>
-    <div>
-      <h2>One key does it all.</h2>
-      <dl>
-        <dt>Hold fn and talk</dt>
-        <dd>Your words appear above the Dock as you speak. Let go, and the text is copied or pasted.</dd>
-        <dt>Add left shift</dt>
-        <dd>Pastes just this one, when you normally copy.</dd>
-        <dt>Press esc</dt>
-        <dd>Throws it away.</dd>
-      </dl>
-      <p class="dim" style="margin-top:1.75rem">Not an fn person? Use the right command, option or control key, or press once to start and again to stop.</p>
-    </div>
-  </div>
+  <h2 class="sr">The keys</h2>
+  <ul class="row keys">
+    <li><span class="big">fn</span><span class="note">Hold it and talk. Let go, and the text is copied or pasted.</span></li>
+    <li><span class="big">fn <span>+</span> left shift</span><span class="note">Pastes just this one, when you normally copy.</span></li>
+    <li><span class="big">esc</span><span class="note">Throws it away.</span></li>
+  </ul>
 </section>
 
-<section>
-  <div class="wrap">
-    <h2>25 languages. Puhe works out which.</h2>
-    <p class="intro">The name is Finnish for “speech”. Here it is in the others.</p>
-    <ul class="speech">
-      <li class="fi" lang="fi">puhe<span class="sr"> (Finnish)</span></li>
-      <li lang="en">speech<span class="sr"> (English)</span></li>
-      <li lang="sv">tal<span class="sr"> (Swedish)</span></li>
-      <li lang="de">Sprache<span class="sr"> (German)</span></li>
-      <li lang="fr">parole<span class="sr"> (French)</span></li>
-      <li lang="es">habla<span class="sr"> (Spanish)</span></li>
-      <li lang="it">parlato<span class="sr"> (Italian)</span></li>
-      <li lang="et">kõne<span class="sr"> (Estonian)</span></li>
-      <li lang="uk">мовлення<span class="sr"> (Ukrainian)</span></li>
-      <li lang="pl">mowa<span class="sr"> (Polish)</span></li>
-      <li lang="nl">spraak<span class="sr"> (Dutch)</span></li>
-      <li lang="el">ομιλία<span class="sr"> (Greek)</span></li>
-      <li lang="da">tale<span class="sr"> (Danish)</span></li>
-      <li lang="pt">fala<span class="sr"> (Portuguese)</span></li>
-      <li lang="cs">řeč<span class="sr"> (Czech)</span></li>
-      <li lang="hu">beszéd<span class="sr"> (Hungarian)</span></li>
-      <li lang="ro">vorbire<span class="sr"> (Romanian)</span></li>
-      <li lang="lt">kalba<span class="sr"> (Lithuanian)</span></li>
-      <li lang="lv">runa<span class="sr"> (Latvian)</span></li>
-      <li lang="hr">govor<span class="sr"> (Croatian)</span></li>
-      <li lang="sl">govor<span class="sr"> (Slovenian)</span></li>
-      <li lang="sk">reč<span class="sr"> (Slovak)</span></li>
-      <li lang="bg">реч<span class="sr"> (Bulgarian)</span></li>
-      <li lang="mt">diskors<span class="sr"> (Maltese)</span></li>
-      <li lang="ru">речь<span class="sr"> (Russian)</span></li>
-    </ul>
-  </div>
+<section class="row">
+  <h2 class="wide">25 languages. Puhe works out which.</h2>
+  <p class="note under">The name is Finnish for “speech”. Here it is in the others.</p>
+  <ul class="speech" style="grid-column: 1 / -1; margin-top: clamp(4rem, 8vw, 9rem)">
+    <li class="fi" lang="fi">puhe<span class="sr"> (Finnish)</span></li>
+    <li lang="en">speech<span class="sr"> (English)</span></li>
+    <li lang="sv">tal<span class="sr"> (Swedish)</span></li>
+    <li lang="de">Sprache<span class="sr"> (German)</span></li>
+    <li lang="fr">parole<span class="sr"> (French)</span></li>
+    <li lang="es">habla<span class="sr"> (Spanish)</span></li>
+    <li lang="it">parlato<span class="sr"> (Italian)</span></li>
+    <li lang="et">kõne<span class="sr"> (Estonian)</span></li>
+    <li lang="uk">мовлення<span class="sr"> (Ukrainian)</span></li>
+    <li lang="pl">mowa<span class="sr"> (Polish)</span></li>
+    <li lang="nl">spraak<span class="sr"> (Dutch)</span></li>
+    <li lang="el">ομιλία<span class="sr"> (Greek)</span></li>
+    <li lang="da">tale<span class="sr"> (Danish)</span></li>
+    <li lang="pt">fala<span class="sr"> (Portuguese)</span></li>
+    <li lang="cs">řeč<span class="sr"> (Czech)</span></li>
+    <li lang="hu">beszéd<span class="sr"> (Hungarian)</span></li>
+    <li lang="ro">vorbire<span class="sr"> (Romanian)</span></li>
+    <li lang="lt">kalba<span class="sr"> (Lithuanian)</span></li>
+    <li lang="lv">runa<span class="sr"> (Latvian)</span></li>
+    <li lang="hr">govor<span class="sr"> (Croatian)</span></li>
+    <li lang="sl">govor<span class="sr"> (Slovenian)</span></li>
+    <li lang="sk">reč<span class="sr"> (Slovak)</span></li>
+    <li lang="bg">реч<span class="sr"> (Bulgarian)</span></li>
+    <li lang="mt">diskors<span class="sr"> (Maltese)</span></li>
+    <li lang="ru">речь<span class="sr"> (Russian)</span></li>
+  </ul>
 </section>
 
-<section>
-  <div class="wrap private">
-    <h2>Your voice stays on your Mac.</h2>
-    <div>
-      <p>There is no account, no cloud and no tracking. Each recording is deleted as soon as it has become text, and your last 50 texts stay on your Mac until you clear them.</p>
-      <p>Puhe goes online for two things: to download the speech model once, and to check for a new version if you allow it.</p>
-      <p>You don’t have to take our word for it. <a href="https://github.com/digiveljet/Puhe">The code is open.</a></p>
-    </div>
-  </div>
+<section class="row">
+  <h2 class="push">Your voice stays on your Mac.</h2>
+  <p class="note under">No account, no cloud, no tracking. Each recording is deleted as soon as it has become text. Puhe goes online only to download the speech model and, if you allow it, to check for updates. <a href="https://github.com/digiveljet/Puhe">The code is open.</a></p>
 </section>
 
 <section class="end">
-  <div class="wrap">
-    <img src="icon.png" alt="" width="112" height="112" loading="lazy">
-    <h2>Stop typing for a minute.</h2>
-    <p>Drag Puhe to Applications, allow the microphone and pasting, and hold fn. The first launch downloads the speech model, about 630 MB.</p>
-    <div class="get"><a class="button" href="https://github.com/digiveljet/Puhe/releases/latest">Download for Mac</a></div>
+  <canvas class="dust" id="orb-end" aria-hidden="true"></canvas>
+  <div class="row">
+    <h2>Say hello.</h2>
+    <div class="get"><a class="button" href="https://github.com/digiveljet/Puhe/releases/latest">Download for Mac <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v13M4.5 10.8 10 16.3l5.5-5.5"/></svg></a></div>
+    <div class="brew">
+      <div class="command"><code id="command">brew install --cask digiveljet/tap/puhe</code><button type="button" id="copy">Copy</button></div>
+      <p class="note">The first launch downloads the speech model, about 630 MB.</p>
+    </div>
   </div>
+  <footer>
+    <span>Free under the <a href="https://github.com/digiveljet/Puhe/blob/main/LICENSE">MIT License</a></span>
+    <span>Speech model: Moondream Parakeet Ultra, based on NVIDIA Parakeet TDT 0.6B v3, both CC BY 4.0</span>
+  </footer>
 </section>
 </main>
-
-<footer>
-  <div class="wrap">
-    <span>Free under the <a href="https://github.com/digiveljet/Puhe/blob/main/LICENSE">MIT License</a>.</span>
-    <span>Speech model: Moondream Parakeet Ultra, based on NVIDIA Parakeet TDT 0.6B v3. Both CC BY 4.0.</span>
-  </div>
-</footer>
-<script src="demo.js"></script>
+<script src="demo.js?v=5"></script>
 </body>
 </html>
