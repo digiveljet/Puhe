@@ -141,6 +141,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         installKeyMonitors()
+        _ = overlayPanel // building it takes a moment, which the first dictation shouldn't wait for
 
         appState.$recordingState
             .receive(on: RunLoop.main)
@@ -253,8 +254,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         updateReleaseWatchdog(for: state)
         switch state {
         case .recording:
-            // A short delay keeps accidental taps and key chords from flashing the pill.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            // Just long enough that a stray tap or a key chord doesn't flash the pill.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
                 guard AppState.shared.recordingState == .recording else { return }
                 self?.overlayPanel.showOverlay()
             }

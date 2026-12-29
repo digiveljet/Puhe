@@ -82,6 +82,11 @@ struct SettingsView: View {
         .onAppear {
             devices = AudioRecorderService.inputDevices()
             appState.dictionary.removeAll(where: \.isBlank)
+            appState.refreshLaunchAtLogin()
+        }
+        // Back from System Settings, where it can be changed too.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            appState.refreshLaunchAtLogin()
         }
     }
 
@@ -349,7 +354,7 @@ struct SettingsView: View {
                 SettingRow(title: "Open at login") {
                     Toggle("Open at login", isOn: Binding(
                         get: { appState.launchAtLogin },
-                        set: { appState.launchAtLogin = $0 }
+                        set: { appState.setLaunchAtLogin($0) }
                     ))
                     .labelsHidden()
                     .toggleStyle(.switch)

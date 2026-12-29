@@ -37,7 +37,7 @@ class RecordingOverlayPanel: NSPanel {
         }
         orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.15
+            context.duration = 0.1
             animator().alphaValue = 1
         }
     }

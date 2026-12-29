@@ -42,10 +42,8 @@ struct RecordingOverlayView: View {
 
     private var orb: some View {
         // Animate only while actually recording or transcribing; `state` lingers during the fade-out.
-        ParticleOrb(level: CGFloat(appState.audioLevel), brightness: CGFloat(appState.audioBrightness),
-                    thinking: state == .transcribing,
-                    active: appState.recordingState == .recording || appState.recordingState == .transcribing,
-                    sizeFraction: 0.375)
+        ListeningOrb(meter: appState.meter, thinking: state == .transcribing,
+                     active: appState.recordingState == .recording || appState.recordingState == .transcribing)
             // Larger canvas, same resting size (0.375 x 120 = 45 pt), so the orb can open up to ~1.9x.
             .frame(width: 260, height: 240)
             .scaleEffect(orbVisible || reduceMotion ? 1 : 0.7)
@@ -76,7 +74,12 @@ struct RecordingOverlayView: View {
         switch state {
         case .recording:
             HStack(spacing: 9) {
-                RecordingDot(animated: !reduceMotion)
+                // The light means that the microphone listens, which takes a headset up to a second.
+                if appState.recordingStartTime == nil {
+                    Spinner(animated: !reduceMotion)
+                } else {
+                    RecordingDot(animated: !reduceMotion)
+                }
                 if let start = appState.recordingStartTime {
                     TimelineView(.periodic(from: start, by: 1)) { context in
                         Text(Duration.seconds(max(0, context.date.timeIntervalSince(start))),
@@ -158,6 +161,18 @@ struct RecordingOverlayView: View {
         case .result: "result"
         case .error: "error"
         }
+    }
+}
+
+/// The only view that follows the voice level, so the rest of the overlay doesn't redraw with it.
+private struct ListeningOrb: View {
+    @ObservedObject var meter: AudioMeter
+    let thinking: Bool
+    let active: Bool
+
+    var body: some View {
+        ParticleOrb(level: CGFloat(meter.reading.level), brightness: CGFloat(meter.reading.brightness),
+                    thinking: thinking, active: active, sizeFraction: 0.375)
     }
 }
 

@@ -92,6 +92,20 @@ final class HotkeyTrackerTests: XCTestCase {
         XCTAssertEqual(SpeechModel.engineVersion, pins.first { $0.identity == "fluidaudio" }?.state.version)
     }
 
+    /// It changes 47 times a second. When it was part of the app's state, the hidden Settings window redrew that often
+    /// and dictation lagged by 300 ms.
+    @MainActor
+    func testVoiceLevelDoesNotRedrawTheApp() {
+        var redraws = 0, readings = 0
+        let app = AppState.shared.objectWillChange.sink { redraws += 1 }
+        let orb = AppState.shared.meter.objectWillChange.sink { readings += 1 }
+        for i in 1...47 { AppState.shared.meter.reading = (Float(i) / 47, 0) }
+        XCTAssertEqual(redraws, 0)
+        XCTAssertEqual(readings, 47)
+        app.cancel()
+        orb.cancel()
+    }
+
     func testRecentAudioKeepsTheLastTwelveSeconds() {
         var audio = RecentAudio()
         let recording = (0..<60 * 16000).map(Float.init)

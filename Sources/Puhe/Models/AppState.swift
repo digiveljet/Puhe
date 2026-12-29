@@ -64,7 +64,10 @@ class AppState: ObservableObject {
     }
     /// nil means the system default input.
     @Published var inputDeviceUID: String? = UserDefaults.standard.string(forKey: "inputDeviceUID") {
-        didSet { UserDefaults.standard.set(inputDeviceUID, forKey: "inputDeviceUID") }
+        didSet {
+            UserDefaults.standard.set(inputDeviceUID, forKey: "inputDeviceUID")
+            prepareMicrophone()
+        }
     }
     @Published var removeFillers: Bool = UserDefaults.standard.object(forKey: "removeFillers") as? Bool ?? true {
         didSet { UserDefaults.standard.set(removeFillers, forKey: "removeFillers") }
@@ -82,8 +85,7 @@ class AppState: ObservableObject {
     @Published private(set) var resultWasPasted = false
     /// The latest words of the recording in progress, for the overlay. What gets pasted comes from the full recording.
     @Published var liveText = ""
-    @Published var audioLevel: Float = 0
-    @Published var audioBrightness: Float = 0
+    let meter = AudioMeter()
     @Published private(set) var hasAccessibilityPermission = AXIsProcessTrusted()
     @Published private(set) var microphonePermission = AVCaptureDevice.authorizationStatus(for: .audio)
 
@@ -91,13 +93,17 @@ class AppState: ObservableObject {
         let recorder = AudioRecorderService()
         recorder.onLevel = { level, brightness in
             DispatchQueue.main.async {
-                AppState.shared.audioLevel = level
-                AppState.shared.audioBrightness = brightness
+                // Late readings must not bring the orb back to life.
+                guard AppState.shared.recordingState == .recording else { return }
+                AppState.shared.meter.reading = (level, brightness)
             }
         }
         return recorder
     }()
-    private(set) var recordingStartTime: Date?
+    /// When the microphone started to listen; nil while it is still starting.
+    @Published private(set) var recordingStartTime: Date?
+    /// When the hotkey was pressed for the latest recording. Also tells whether an answer from the microphone is late.
+    private var pressTime = Date()
     private var hideTask: Task<Void, Never>?
     private var liveTextTask: Task<Void, Never>?
     @Published private(set) var isStartingEngine = false
@@ -269,6 +275,7 @@ class AppState: ObservableObject {
                 try await TranscriptionService.shared.start()
             }
             isTranscriptionEngineReady = true
+            prepareMicrophone()
             if SpeechModel.installed == .current {
                 removeOldEngines()
             } else {
@@ -321,18 +328,44 @@ class AppState: ObservableObject {
             return
         }
 
-        do {
-            try audioRecorder.startRecording(deviceUID: inputDeviceUID)
-            recordingStartTime = Date()
-            pasteThisTime = false
-            startLiveText()
-            show(.recording)
-            playSound("Tink")
-        } catch {
-            report("Recording failed: \(error.localizedDescription)")
-            show(.error("Couldn't start the microphone. Check Input in Puhe settings."), hideAfter: 4)
+        // Show it at once; the microphone starts meanwhile.
+        let pressed = Date()
+        pressTime = pressed
+        recordingStartTime = nil
+        pasteThisTime = false
+        show(.recording)
+        startLiveText()
+        let started = audioRecorder.start(deviceUID: inputDeviceUID)
+        Task {
+            for await error in started {
+                guard let error else {
+                    Self.log.info("Microphone on after \(Self.milliseconds(since: pressed)) ms")
+                    guard pressTime == pressed, recordingState == .recording else { return }
+                    recordingStartTime = Date()
+                    playSound("Tink")
+                    return
+                }
+                report("Recording failed: \(error.localizedDescription)")
+                // Also when the key is already up, but not over a newer recording or one that was cancelled.
+                guard pressTime == pressed else { return }
+                liveTextTask?.cancel()
+                transcriptionGeneration += 1
+                show(.error("Couldn't start the microphone. Check Input in Puhe settings."), hideAfter: 4)
+            }
         }
     }
+
+    /// Keeps the microphone connected, so that the next recording starts without a wait.
+    func prepareMicrophone() {
+        audioRecorder.prepare(deviceUID: inputDeviceUID)
+    }
+
+    private func discardRecording() {
+        let stopped = audioRecorder.stop(nextDeviceUID: inputDeviceUID)
+        Task { for await case let url? in stopped { try? FileManager.default.removeItem(at: url) } }
+    }
+
+    private static func milliseconds(since start: Date) -> Int { Int(Date().timeIntervalSince(start) * 1000) }
 
     private func startLiveText() {
         liveText = ""
@@ -363,24 +396,34 @@ class AppState: ObservableObject {
         guard case .recording = recordingState else { return }
         liveTextTask?.cancel()
 
-        let duration = recordingStartTime.map { Date().timeIntervalSince($0) } ?? 0
-        let audioURL = audioRecorder.stopRecording()
+        let released = Date()
+        let duration = recordingStartTime.map { released.timeIntervalSince($0) } ?? 0
+        let wasListening = recordingStartTime != nil
         recordingStartTime = nil
-        audioLevel = 0
-        audioBrightness = 0
+        meter.reading = (0, 0)
 
         // Ignore very short presses — the model crashes on empty audio
-        guard let audioURL, duration >= 0.3 else {
-            audioURL.map { try? FileManager.default.removeItem(at: $0) }
-            show(.idle)
+        guard duration >= 0.3 else {
+            discardRecording()
+            if !wasListening, released.timeIntervalSince(pressTime) >= 0.6 {
+                show(.error("The microphone wasn't ready yet. Wait for the red light and try again."), hideAfter: 4)
+            } else {
+                show(.idle)
+            }
             return
         }
 
         show(.transcribing)
         playSound("Pop")
         let generation = transcriptionGeneration
+        let stopped = audioRecorder.stop(nextDeviceUID: inputDeviceUID)
 
         Task {
+            guard let audioURL = await stopped.first(where: { _ in true }) ?? nil else {
+                // The microphone never started, and its own error says so.
+                if generation == transcriptionGeneration, recordingState == .transcribing { show(.idle) }
+                return
+            }
             defer { try? FileManager.default.removeItem(at: audioURL) }
             await liveTextTask?.value
 
@@ -388,6 +431,7 @@ class AppState: ObservableObject {
                 let result = try await TranscriptionService.shared.transcribe(
                     audioPath: audioURL.path, dictionary: dictionary,
                     removeFillers: removeFillers, splitParagraphs: splitParagraphs)
+                Self.log.info("Text \(Self.milliseconds(since: released)) ms after letting go, \(Int(result.audioDuration * 10) * 100) ms of audio")
                 guard generation == transcriptionGeneration else { return }
                 guard !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                     show(.error("No speech heard. Check your microphone and try again."), hideAfter: 3)
@@ -415,9 +459,13 @@ class AppState: ObservableObject {
                     copyToClipboard(result.text)
                 }
             } catch ASRError.invalidAudioData {
-                // Under FluidAudio's 0.3 s of samples (mic start-up eats into a short press): a stray tap.
+                // Under FluidAudio's 0.3 s of samples. After a short press that's a stray tap.
                 guard generation == transcriptionGeneration else { return }
-                show(.idle)
+                if duration < 1 {
+                    show(.idle)
+                } else {
+                    show(.error("No sound from the microphone. Check Input in Puhe settings."), hideAfter: 4)
+                }
             } catch {
                 // A cancelled request must not touch the overlay of whatever the user is doing now.
                 guard generation == transcriptionGeneration else { return }
@@ -438,10 +486,10 @@ class AppState: ObservableObject {
         switch recordingState {
         case .recording:
             liveTextTask?.cancel()
-            audioRecorder.stopRecording().map { try? FileManager.default.removeItem(at: $0) }
+            discardRecording()
+            pressTime = Date()
             recordingStartTime = nil
-            audioLevel = 0
-            audioBrightness = 0
+            meter.reading = (0, 0)
             show(.idle)
         case .transcribing:
             transcriptionGeneration += 1
@@ -570,7 +618,10 @@ class AppState: ObservableObject {
         let accessibility = AXIsProcessTrusted()
         if accessibility != hasAccessibilityPermission { hasAccessibilityPermission = accessibility }
         let microphone = AVCaptureDevice.authorizationStatus(for: .audio)
-        if microphone != microphonePermission { microphonePermission = microphone }
+        if microphone != microphonePermission {
+            microphonePermission = microphone
+            prepareMicrophone()
+        }
     }
 
     /// macOS 27.3 renamed the Accessibility privacy pane; the permission itself is the same.
@@ -620,20 +671,24 @@ class AppState: ObservableObject {
         return value != 0
     }
 
-    var launchAtLogin: Bool {
-        get { SMAppService.mainApp.status == .enabled }
-        set {
-            objectWillChange.send()
-            do {
-                if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-            } catch {
-                report("Open at Login failed: \(error.localizedDescription)")
-                // Happens when macOS remembers another build of Puhe, or when the user turned Puhe off there.
-                SMAppService.openSystemSettingsLoginItems()
-                show(.error("macOS refused. \(newValue ? "Add Puhe with the + button" : "Remove Puhe") in Login Items, which is now open."),
-                     hideAfter: 8)
-            }
+    /// Asking macOS takes a few milliseconds, so not on every redraw: `refreshLaunchAtLogin` reads it.
+    @Published private(set) var launchAtLogin = false
+
+    func refreshLaunchAtLogin() {
+        launchAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    func setLaunchAtLogin(_ newValue: Bool) {
+        do {
+            if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            report("Open at Login failed: \(error.localizedDescription)")
+            // Happens when macOS remembers another build of Puhe, or when the user turned Puhe off there.
+            SMAppService.openSystemSettingsLoginItems()
+            show(.error("macOS refused. \(newValue ? "Add Puhe with the + button" : "Remove Puhe") in Login Items, which is now open."),
+                 hideAfter: 8)
         }
+        refreshLaunchAtLogin()
     }
 
     static func openSystemSettings(_ pane: String) {
