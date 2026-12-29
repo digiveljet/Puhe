@@ -4,6 +4,7 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 
 ## Getting started
 
+- Install with Homebrew (`brew install --cask digiveljet/tap/puhe`) or by dragging Puhe to Applications.
 - A welcome screen walks you through four steps: allow the microphone, allow Accessibility (called System & App Protection Override on macOS 27.3 and later), download the speech model (about 630 MB, once) and try your first dictation. Each step ticks off as you finish it.
 - You can cancel the model download and pick it up later.
 - If setup fails, Puhe says what went wrong in plain words, with the full details one click away to copy into a bug report.

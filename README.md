@@ -44,6 +44,14 @@ Speech recognition runs entirely on your Mac: no account, no cloud, no audio lea
 
 ## Install
 
+With [Homebrew](https://brew.sh):
+
+```bash
+brew install --cask digiveljet/tap/puhe
+```
+
+Or by hand:
+
 1. Download the latest `Puhe-<version>.dmg` from [Releases](https://github.com/digiveljet/Puhe/releases) and drag Puhe to Applications.
 2. Open Puhe. A short welcome screen asks for **microphone** and **Accessibility** access (**System & App Protection Override** on macOS 27.3 and later) and downloads the speech model (about 630 MB, once).
 3. Hold **Fn** and speak. Let go, and the text is pasted or copied.

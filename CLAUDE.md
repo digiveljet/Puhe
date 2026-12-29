@@ -83,6 +83,7 @@ It is hosted at `https://puhe.kivivuori.fi` from a clone of this repo on the hom
 1. On `main`: `./build.sh --release` (bumps the version, signs, notarizes the app and DMG, writes `dist/appcast.xml`).
 2. Commit `Resources/Info.plist`, tag `v<version>` (annotated), push `main` and the tag.
 3. `gh release create v<version> dist/Puhe-<version>.dmg dist/appcast.xml` — the appcast must be on the latest release or installed apps won't see the update.
+4. Update the Homebrew tap (`digiveljet/homebrew-tap`), which only new installs use: `brew bump-cask-pr --write-only --no-audit --version <version> digiveljet/tap/puhe`, then in `$(brew --repo digiveljet/tap)`: `git commit -am "Puhe <version>" && git push`. The official Homebrew list needs 75 stars, 30 forks or 30 watchers (three times that if we submit it ourselves). Never test `brew uninstall --zap` on a Mac in use: it deletes the model, history and settings.
 
 ## Entitlements
 
