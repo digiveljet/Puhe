@@ -58,8 +58,8 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 
 - A calm, dark settings window in the style of modern pro apps: shortcut, mode, sounds, dictionary, microphone, where text goes, filler words and paragraphs, permissions and Open at Login, with live engine status.
 - Permission status updates live, with a button to fix anything that's missing.
-- See which speech model Puhe uses, how much space it takes and which version of the speech engine runs it. Remove the model to free the space, or download it again if something seems wrong with it: you can keep dictating until the new copy is ready (next version).
-- Without a speech model, Settings says so at the top, with a button to download it. A cancelled download picks up where it stopped (next version).
+- See which speech model Puhe uses, how much space it takes and which version of the speech engine runs it. Remove the model to free the space, or download it again if something seems wrong with it: you can keep dictating until the new copy is ready.
+- Without a speech model, Settings says so at the top, with a button to download it. A cancelled download picks up where it stopped.
 - Open Puhe at login.
 
 ## Accuracy
