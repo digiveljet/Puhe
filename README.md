@@ -43,7 +43,7 @@ Speech recognition runs entirely on your Mac: no account, no cloud, no audio lea
 ## Install
 
 1. Download the latest `Puhe-<version>.dmg` from [Releases](https://github.com/digiveljet/Puhe/releases) and drag Puhe to Applications.
-2. Open Puhe. A short welcome screen asks for **microphone** and **Accessibility** access (**System & App Protection Override** on macOS 27.3 and later) and downloads the speech model (about 470 MB, once).
+2. Open Puhe. A short welcome screen asks for **microphone** and **Accessibility** access (**System & App Protection Override** on macOS 27.3 and later) and downloads the speech model (about 630 MB, once).
 3. Hold **Fn** and speak. Let go, and the text is pasted or copied.
 
 Requires a Mac with Apple silicon (M1 or later) and macOS 14 or later.
@@ -82,7 +82,7 @@ The model and your history live in `~/Library/Application Support/Puhe/`; prefer
 ```mermaid
 flowchart LR
     K["Hold Fn"] --> R["AVAudioEngine<br>16 kHz mono WAV"]
-    R --> T["FluidAudio<br>Parakeet TDT 0.6B v3<br>Core ML · Neural Engine"]
+    R --> T["FluidAudio<br>Parakeet Ultra<br>Core ML · Neural Engine"]
     T --> C2["Paragraphs, filler words,<br>your dictionary"]
     C2 --> O{"Output"}
     O -->|auto-paste| P["Active app"]
@@ -90,7 +90,7 @@ flowchart LR
     C2 --> H["Local history"]
 ```
 
-Puhe is a Swift/SwiftUI menu bar app. Speech recognition runs in-process with [FluidAudio](https://github.com/FluidInference/FluidAudio), which runs NVIDIA's Parakeet TDT 0.6B v3 model as Core ML on the Apple Neural Engine. There is no server and no helper process.
+Puhe is a Swift/SwiftUI menu bar app. Speech recognition runs in-process with [FluidAudio](https://github.com/FluidInference/FluidAudio), which runs Moondream's Parakeet Ultra, a retrained version of NVIDIA's Parakeet TDT 0.6B v3, as Core ML on the Apple Neural Engine. There is no server and no helper process.
 
 ## Build from source
 
@@ -140,6 +140,6 @@ Bug reports, fixes and ideas are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md
 ## Credits and licences
 
 - Puhe is released under the [MIT License](LICENSE). © 2026 Digiveljet Oy.
-- Speech model: [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (CC-BY-4.0), via FluidInference's [Core ML conversion](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml).
+- Speech model: [Moondream Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) (CC-BY-4.0), based on [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (CC-BY-4.0), via FluidInference's [Core ML conversion](https://huggingface.co/FluidInference/parakeet-ultra-coreml).
 - [FluidAudio](https://github.com/FluidInference/FluidAudio) (Apache-2.0) runs the model.
 - [Sparkle](https://sparkle-project.org) (MIT) installs updates.

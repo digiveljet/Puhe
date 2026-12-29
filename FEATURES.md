@@ -4,7 +4,7 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 
 ## Getting started
 
-- A welcome screen walks you through four steps: allow the microphone, allow Accessibility (called System & App Protection Override on macOS 27.3 and later), download the speech model (about 470 MB, once) and try your first dictation. Each step ticks off as you finish it.
+- A welcome screen walks you through four steps: allow the microphone, allow Accessibility (called System & App Protection Override on macOS 27.3 and later), download the speech model (about 630 MB, once) and try your first dictation. Each step ticks off as you finish it.
 - You can cancel the model download and pick it up later.
 - If setup fails, Puhe says what went wrong in plain words, with the full details one click away to copy into a bug report.
 - Puhe lives in the menu bar and has no Dock icon. The menu bar shows a tiny particle orb that glows brighter while you record.
@@ -59,6 +59,11 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 - A calm, dark settings window in the style of modern pro apps: shortcut, mode, sounds, dictionary, microphone, where text goes, filler words and paragraphs, permissions and Open at Login, with live engine status.
 - Permission status updates live, with a button to fix anything that's missing.
 - Open Puhe at login.
+
+## Accuracy (next version)
+
+- A new speech model, Parakeet Ultra: in our test with 100 Finnish recordings it got a third fewer words wrong than the model before it. English is as good as it was.
+- If you already use Puhe, the new model (about 630 MB) downloads in the background after you update, and you can keep dictating meanwhile. The menu and Settings show how far it is. It pauses while you're offline, on a phone hotspot or in Low Data Mode, and the old model is deleted afterwards. If the new model can't run on your Mac, Puhe keeps the old one and tells you in Settings.
 
 ## Speed
 

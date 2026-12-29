@@ -38,6 +38,9 @@ struct MenuBarMenu: View {
 
     var body: some View {
         Text(statusText)
+        if let progress = appState.modelUpgradeProgress {
+            Text("Getting a better speech model: \(Int(progress * 100))%")
+        }
 
         if let version = updater.pendingVersion {
             Button("Install Update \(version)…") {

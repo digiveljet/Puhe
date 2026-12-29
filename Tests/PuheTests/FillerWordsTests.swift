@@ -15,6 +15,7 @@ final class FillerWordsTests: XCTestCase {
         check("Um, yes, um, I don't know.", "Yes, I don't know.")
         check("I think, um. Uh, uhm, we should go, erm.", "I think. We should go.")
         check("I was, uh, thinking that we could uh move the meeting.", "I was thinking that we could move the meeting.")
+        check("If you can, um, call me tomorrow.", "If you can, call me tomorrow.")
         check("I think um... we should go.", "I think we should go.")
         check("Really, uh?", "Really?")
         check("I don't I don't know", "I don't know")

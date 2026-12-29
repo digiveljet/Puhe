@@ -25,11 +25,11 @@ Private, free and open. Speech recognition runs entirely on the user's Mac: no a
 - Lives in the menu bar (no Dock icon); used dozens of times a day in other apps: editors, chat, email, issue trackers.
 - Triggered by holding a modifier key (Fn by default; Right Option, Right Command or Right Control selectable), or toggle mode. Esc cancels.
 - While recording, an overlay floats above the Dock over whatever app is in front; it must never take focus or cover the text being typed into.
-- Windows: a one-time onboarding (microphone, Accessibility, ~470 MB model download, try-it) and a settings window. Both are visited rarely; the overlay and the menu are seen constantly.
+- Windows: a one-time onboarding (microphone, Accessibility, ~630 MB model download, try-it) and a settings window. Both are visited rarely; the overlay and the menu are seen constantly.
 
 ## Capabilities and Constraints
 
-- Model: NVIDIA Parakeet TDT 0.6B v3 (CC-BY-4.0) as Core ML, run in-process by FluidAudio on the Neural Engine. No Python. Parakeet is the only model (decided 2026-12-20: no other models, no Python ML).
+- Model: Moondream Parakeet Ultra (CC-BY-4.0), a retrained NVIDIA Parakeet TDT 0.6B v3, as Core ML, run in-process by FluidAudio on the Neural Engine. No Python. Parakeet is the only model (decided 2026-12-20: no other models, no Python ML).
 - 25 European languages, detected automatically.
 - Personal dictionary: words the model listens for and spells the user's way, with optional replacements. Inflected Finnish forms ("arkistoon") are recognised but keep the model's capitalisation.
 - Filler words ("um", "öö") and repeated phrases are removed by rules, on by default. No AI rewriting: Apple's on-device model doesn't support Finnish (checked 2026-12-26).
@@ -49,7 +49,7 @@ Private, free and open. Speech recognition runs entirely on the user's Mac: no a
 ## Evidence on Hand
 
 - Real product copy in README.md and FEATURES.md.
-- No testimonials, user counts, benchmarks or press exist; none may be invented. Measured on an M5 Pro (internal, not a published benchmark): native engine transcribes a 5–8 s clip in ~0.06 s; app uses ~300 MB with the model loaded. On 40 FLEURS Finnish clips Parakeet scored 14.4% WER (Whisper large-v3 turbo 7.8%, Finnish-NLP fine-tune 6.5%), a known trade-off of staying Parakeet-only.
+- No testimonials, user counts, benchmarks or press exist; none may be invented. Measured on an M5 Pro (internal, not a published benchmark): native engine transcribes a 5–8 s clip in ~0.06 s; app uses ~300 MB with the model loaded. On 40 FLEURS Finnish clips Parakeet scored 14.4% WER (Whisper large-v3 turbo 7.8%, Finnish-NLP fine-tune 6.5%), a known trade-off of staying Parakeet-only. Parakeet Ultra (2026-12-28, 100 FLEURS Finnish and 60 English clips, own scorer, so not comparable with the line before): Finnish 15.3% to 10.1% WER, English 4.8% to 4.9%, same speed.
 
 ## Product Principles
 

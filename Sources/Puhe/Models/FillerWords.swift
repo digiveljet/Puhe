@@ -9,6 +9,7 @@ enum FillerWords {
     /// No comma belongs after these, so one there was only the pause: "I was, uh, thinking". Elsewhere it may be a list.
     private static let neverBeforeComma: Set<String> = [
         "a", "an", "the", "to", "of", "and", "or", "but", "is", "are", "was", "were", "be", "it's", "i'm", "my", "for", "with",
+        "i", "we", "they",
         "ja", "tai", "mutta", "että", "on", "oli", "olisi", "kun", "jos",
     ]
     private static let wordStart = "(?<![\\p{L}\\p{N}'’-])"

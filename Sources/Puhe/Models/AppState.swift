@@ -2,6 +2,7 @@ import Foundation
 import AppKit
 import AVFoundation
 import FluidAudio
+import Network
 import ServiceManagement
 import os
 
@@ -43,6 +44,9 @@ class AppState: ObservableObject {
         didSet { saveHistory() }
     }
     @Published var isTranscriptionEngineReady: Bool = false
+    /// 0...1 while a better speech model downloads in the background.
+    @Published private(set) var modelUpgradeProgress: Double?
+    private var isUpgradingModel = false
     @Published var engineError: String?
     /// Technical detail of the last failed recording, transcription or setting, shown in Settings.
     @Published var lastProblem: String?
@@ -100,36 +104,89 @@ class AppState: ObservableObject {
     /// Bumped on cancel so a transcription that finishes afterwards is dropped.
     private var transcriptionGeneration = 0
 
-    static let appSupportURL: URL = {
+    nonisolated static let appSupportURL: URL = {
         let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
             .appendingPathComponent("Puhe")
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }()
 
-    /// Bump to make everyone run setup again (e.g. when the model or engine changes).
-    static let setupVersion = "fluidaudio-parakeet-v3-1"
-    private static var setupMarkerURL: URL {
-        TranscriptionService.modelDirectory.deletingLastPathComponent().appendingPathComponent(".puhe-setup-version")
-    }
-
     func checkSetupStatus() {
-        let version = (try? String(contentsOf: Self.setupMarkerURL, encoding: .utf8))?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        isSetupComplete = version == Self.setupVersion && TranscriptionService.isModelDownloaded
+        isSetupComplete = SpeechModel.installed != nil
     }
 
     func markSetupComplete() throws {
-        try Self.setupVersion.write(to: Self.setupMarkerURL, atomically: true, encoding: .utf8)
+        try SpeechModel.current.markInstalled()
         setupPhase = .complete
         isSetupComplete = true
-        removeLegacyPythonEngine()
     }
 
-    /// Versions before the native engine kept a Python venv and ONNX models here (about 900 MB). Nothing uses them now.
-    private func removeLegacyPythonEngine() {
-        for name in ["venv", "models"] {
-            try? FileManager.default.removeItem(at: Self.appSupportURL.appendingPathComponent(name))
+    /// Frees the space of earlier models, and of the Python engine (`venv`, `models`) from before the native one.
+    private func removeOldEngines() {
+        let old = SpeechModel.allCases.filter { $0 != .current }.map(\.directory)
+            + ["venv", "models"].map(Self.appSupportURL.appendingPathComponent)
+        for url in old { try? FileManager.default.removeItem(at: url) }
+    }
+
+    /// Moves an install with an earlier model to the current one. Dictation keeps using the old model until the new
+    /// one is loaded. The download is about 630 MB, so it runs only while the network is good for that.
+    private func upgradeModel() async {
+        // A Mac that couldn't run the model gets another try with the next version, not another download every launch.
+        let attempt = "\(SpeechModel.current.rawValue) \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] ?? "")"
+        guard !isUpgradingModel, SpeechModel.installed != .current,
+              UserDefaults.standard.string(forKey: "failedModelUpgrade") != attempt else { return }
+        isUpgradingModel = true
+        defer { isUpgradingModel = false }
+
+        while await !downloadUpgrade() {}
+        do {
+            try await TranscriptionService.shared.load(.current)
+            try SpeechModel.current.markInstalled()
+            removeOldEngines()
+        } catch {
+            // FluidAudio has already fetched damaged files again once by now, so this Mac can't run it.
+            UserDefaults.standard.set(attempt, forKey: "failedModelUpgrade")
+            try? FileManager.default.removeItem(at: SpeechModel.current.directory)
+            report("The new speech model didn't start on this Mac, so Puhe keeps using the old one: \(error.localizedDescription)")
+        }
+    }
+
+    /// False if the download has to be tried again. What was downloaded so far is kept.
+    private func downloadUpgrade() async -> Bool {
+        await Self.waitForNetwork(goodForDownload: true)
+        modelUpgradeProgress = 0
+        defer { modelUpgradeProgress = nil }
+        let download = Task {
+            try await TranscriptionService.downloadModel { progress in
+                guard case .downloading = progress.phase else { return }
+                Task { @MainActor in
+                    // A late callback must not bring the message back.
+                    guard AppState.shared.modelUpgradeProgress != nil else { return }
+                    AppState.shared.modelUpgradeProgress = progress.fractionCompleted
+                }
+            }
+        }
+        let watch = Task {
+            await Self.waitForNetwork(goodForDownload: false)
+            if !Task.isCancelled { download.cancel() }
+        }
+        defer { watch.cancel() }
+        do {
+            try await download.value
+            return true
+        } catch {
+            guard !download.isCancelled else { return false }
+            Self.log.error("Speech model download failed: \(error.localizedDescription, privacy: .public)")
+            modelUpgradeProgress = nil
+            try? await Task.sleep(for: .seconds(3600))
+            return false
+        }
+    }
+
+    /// Good means online, not on a phone hotspot and not in Low Data Mode.
+    private static func waitForNetwork(goodForDownload good: Bool) async {
+        for await path in NWPathMonitor() where (path.status == .satisfied && !path.isExpensive && !path.isConstrained) == good {
+            return
         }
     }
 
@@ -169,11 +226,16 @@ class AppState: ObservableObject {
         do {
             try await TranscriptionService.shared.start()
             isTranscriptionEngineReady = true
+            if SpeechModel.installed == .current {
+                removeOldEngines()
+            } else {
+                Task { await upgradeModel() }
+            }
         } catch where Self.isDamagedModel(error) {
             // The files are there but won't load (damaged download, disk error): fetch them again in setup.
             isTranscriptionEngineReady = false
-            try? FileManager.default.removeItem(at: TranscriptionService.modelDirectory)
-            try? FileManager.default.removeItem(at: Self.setupMarkerURL)
+            if let model = SpeechModel.installed { try? FileManager.default.removeItem(at: model.directory) }
+            try? FileManager.default.removeItem(at: SpeechModel.markerURL)
             isSetupComplete = false
             setupPhase = .notStarted
             engineError = "The speech model was damaged. Download it again in Puhe settings."

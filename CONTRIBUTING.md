@@ -6,7 +6,7 @@ Thanks for helping out. Bug reports, fixes and ideas are all welcome. Please fol
 
 1. macOS 14 or later and Xcode 26 or later (Swift 6.2; the package uses tools version 6.2).
 2. `./build.sh && open build/Puhe.app`
-3. The first launch walks you through setup and downloads the speech model (~470 MB).
+3. The first launch walks you through setup and downloads the speech model (~630 MB).
 
 Useful flags: `./build.sh --onboarding` shows the welcome screen on every launch, `./build.sh --clean-user` simulates a brand-new user, `./build.sh --clean-models` re-tests the model download.
 
@@ -19,7 +19,7 @@ See [Project layout](README.md#project-layout) in the README. The recording stat
 - Keep each pull request to one change, and explain why in the description.
 - Run `swift build` and `swift test` before you open it.
 - If you change what the app does, update `FEATURES.md`.
-- If you change the speech model or where it is stored, bump `AppState.setupVersion` so existing installs run setup again.
+- If you change the speech model or where it is stored, add a case to `SpeechModel` and make it `current`, so existing installs move to it in the background.
 
 ## Reporting bugs
 

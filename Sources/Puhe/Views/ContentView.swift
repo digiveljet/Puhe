@@ -50,6 +50,15 @@ struct SettingsView: View {
                     .padding(.bottom, 16)
             }
 
+            if let progress = appState.modelUpgradeProgress {
+                Text("Getting a more accurate speech model: \(Int(progress * 100))%. You can keep dictating.")
+                    .font(.system(size: 12).monospacedDigit())
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 16)
+            }
+
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     if let problem = appState.lastProblem {

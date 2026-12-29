@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What is Puhe
 
-Puhe is a macOS menu bar app for push-to-talk speech transcription. The user holds the Fn key, speaks, and the transcribed text is copied to the clipboard (optionally auto-pasted). Speech recognition runs in-process with FluidAudio: Parakeet TDT 0.6B v3 as Core ML on the Apple Neural Engine. No Python.
+Puhe is a macOS menu bar app for push-to-talk speech transcription. The user holds the Fn key, speaks, and the transcribed text is copied to the clipboard (optionally auto-pasted). Speech recognition runs in-process with FluidAudio: Parakeet Ultra (a retrained Parakeet TDT 0.6B v3) as Core ML on the Apple Neural Engine. No Python.
 
 ## Build & Run
 
@@ -40,7 +40,7 @@ The build uses Swift Package Manager (`swift build`), then assembles a .app bund
 - `Views/OnboardingView.swift` — first-run steps (mic, Accessibility, model download, try it); `onboardingComplete` in UserDefaults. `Views/ContentView.swift` — routing plus the grouped `SettingsView`.
 - `AppState` — Singleton (`AppState.shared`) that owns all app state: setup status, recording state machine, transcription history, user preferences. Uses `@Published` properties with `ObservableObject`.
 - `UpdaterService` — Sparkle 2 (`SPUStandardUpdaterController`). Feed: `SUFeedURL` = `releases/latest/download/appcast.xml` on GitHub, so each release must carry `appcast.xml`. Scheduled checks that find an update while the app isn't in focus don't open a window; they set `pendingVersion`, which adds "Install Update…" to the menu bar menu.
-- `TranscriptionService` — Singleton around FluidAudio's `AsrManager` (an actor): `downloadModel(progress:)`, `start()` (load; first load compiles for the Neural Engine), `transcribe(audioPath:dictionary:removeFillers:splitParagraphs:)`. Text passes through `Paragraphs` → `FillerWords` → dictionary, then paragraphs are joined with a blank line, `shutdown()`. Model lives in `Application Support/Puhe/engine/parakeet-tdt-0.6b-v3/`.
+- `TranscriptionService` — Singleton around FluidAudio's `AsrManager` (an actor): `downloadModel(progress:)`, `start()` (load; first load compiles for the Neural Engine), `transcribe(audioPath:dictionary:removeFillers:splitParagraphs:)`. Text passes through `Paragraphs` → `FillerWords` → dictionary, then paragraphs are joined with a blank line, `shutdown()`. `Models/SpeechModel.swift` lists the shipped models and where they live.
 - `Models/DictionaryEntry.swift` — the user's dictionary (UserDefaults key `dictionary`, edited in Settings). Used twice per transcription: `words` biases FluidAudio's decoder (`setCustomVocabulary`: no extra model, any language), then `apply(to:)` replaces the "instead of" text and restores exact case. Pure and unit-tested.
 - Live text — while recording, `AppState.startLiveText()` runs `TranscriptionService.liveText` about twice a second on `RecentAudio` (the last 12 s, one model pass, about 50 ms) and shows it in the overlay. The pasted text always comes from the full recording; the live task is awaited first so the two never overlap. FluidAudio's `BatchWindowReuseContext` would not help: a dictionary disables it.
 - `Models/Paragraphs.swift` — starts a paragraph when a finished sentence is followed by `pause` (2.5 s) of silence (UserDefaults key `splitParagraphs`, on by default). Silence is measured from the last token with a letter or digit: the model times the full stop just before the next word, so gaps between word timings read as zero.
@@ -58,7 +58,7 @@ The build uses Swift Package Manager (`swift build`), then assembles a .app bund
 ## Key Paths
 
 - User data: `~/Library/Application Support/Puhe/` (`engine/` model, `history.json` — last 50 transcriptions)
-- Setup version marker: `engine/.puhe-setup-version` — bump `AppState.setupVersion` when the model or its storage changes
+- Setup marker: `engine/.puhe-setup-version` holds the `SpeechModel` that is installed and is written last. To change the model, add a case and make it `current`: `AppState.upgradeModel()` moves existing installs in the background while the old model keeps working, then deletes it. Never change an existing raw value.
 
 ## Landing page
 

@@ -77,6 +77,14 @@ final class HotkeyTrackerTests: XCTestCase {
         XCTAssertTrue(SetupError.headline(for: "something odd").contains("Try again"))
     }
 
+    /// The ids are on people's disks, so changing one would send them through setup again.
+    func testInstalledModelsAreRecognised() {
+        XCTAssertEqual(SpeechModel(rawValue: "fluidaudio-parakeet-v3-1"), .v3)
+        XCTAssertEqual(SpeechModel(rawValue: "fluidaudio-parakeet-ultra-1"), .current)
+        XCTAssertEqual(SpeechModel.v3.directory.lastPathComponent, "parakeet-tdt-0.6b-v3")
+        XCTAssertEqual(SpeechModel.ultra.directory.lastPathComponent, "parakeet-ultra")
+    }
+
     func testRecentAudioKeepsTheLastTwelveSeconds() {
         var audio = RecentAudio()
         let recording = (0..<60 * 16000).map(Float.init)

@@ -1,7 +1,7 @@
 import FluidAudio
 import Foundation
 
-/// Runs Parakeet TDT 0.6B v3 in-process with FluidAudio (Core ML, Apple Neural Engine). No Python.
+/// Runs the speech model (Parakeet) in-process with FluidAudio (Core ML, Apple Neural Engine). No Python.
 @MainActor
 final class TranscriptionService {
     static let shared = TranscriptionService()
@@ -11,27 +11,24 @@ final class TranscriptionService {
 
     var isReady: Bool { manager != nil }
 
-    /// Where the Core ML model lives: Application Support/Puhe/engine/parakeet-tdt-0.6b-v3.
-    /// Not `models/`, which older versions filled with the Python engine's ONNX files.
-    static var modelDirectory: URL {
-        AppState.appSupportURL
-            .appendingPathComponent("engine")
-            .appendingPathComponent(AsrModels.defaultCacheDirectory(for: .v3).lastPathComponent)
-    }
-
-    static var isModelDownloaded: Bool {
-        AsrModels.modelsExist(at: modelDirectory, version: .v3)
-    }
-
-    /// Downloads the model if needed. Compiling for this Mac's Neural Engine happens here too and takes a while once.
+    /// Downloads the current model if needed. Compiling for this Mac's Neural Engine happens here too and takes a while once.
     static func downloadModel(progress: @escaping ProgressHandler) async throws {
-        try await AsrModels.download(to: modelDirectory, version: .v3, progressHandler: progress)
+        try await AsrModels.download(to: SpeechModel.current.directory, version: SpeechModel.current.version) { step in
+            // FluidAudio counts the download as the first half and compiling as the second.
+            guard case .downloading = step.phase else { return progress(step) }
+            progress(DownloadProgress(fractionCompleted: min(1, step.fractionCompleted * 2), phase: step.phase))
+        }
     }
 
     func start() async throws {
         guard manager == nil else { return }
-        guard Self.isModelDownloaded else { throw TranscriptionError.modelMissing }
-        let models = try await AsrModels.load(from: Self.modelDirectory, version: .v3)
+        guard let model = SpeechModel.installed else { throw TranscriptionError.modelMissing }
+        try await load(model)
+    }
+
+    /// Replaces the running model once the new one is ready. A transcription in progress finishes on the old one.
+    func load(_ model: SpeechModel) async throws {
+        let models = try await AsrModels.load(from: model.directory, version: model.version)
         let manager = AsrManager(config: .default)
         try await manager.loadModels(models)
         self.manager = manager

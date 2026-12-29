@@ -49,7 +49,7 @@ struct OnboardingView: View {
                 }
                 PanelDivider()
                 StepRow(mark: mark(.model), title: "Download the speech model",
-                        detail: "About 470 MB, once. After that Puhe works offline.") {
+                        detail: "About 630 MB, once. After that Puhe works offline.") {
                     modelButton
                 } extra: {
                     modelStatus
