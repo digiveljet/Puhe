@@ -585,7 +585,10 @@ class AppState: ObservableObject {
                 if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             } catch {
                 report("Open at Login failed: \(error.localizedDescription)")
-                show(.error("Couldn't change Open at Login. Add Puhe in System Settings › Login Items."), hideAfter: 4)
+                // Happens when macOS remembers another build of Puhe, or when the user turned Puhe off there.
+                SMAppService.openSystemSettingsLoginItems()
+                show(.error("macOS refused. \(newValue ? "Add Puhe with the + button" : "Remove Puhe") in Login Items, which is now open."),
+                     hideAfter: 8)
             }
         }
     }
