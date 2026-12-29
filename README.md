@@ -9,6 +9,8 @@
 Free, open-source dictation for the Mac menu bar.<br>
 Speech recognition runs entirely on your Mac: no account, no cloud, no audio leaves your computer.
 
+**[Try it on the website](https://puhe.kivivuori.fi)** · [Download](https://github.com/digiveljet/Puhe/releases/latest)
+
 [![Build](https://github.com/digiveljet/Puhe/actions/workflows/build.yml/badge.svg)](https://github.com/digiveljet/Puhe/actions/workflows/build.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple) ![Swift 6.2](https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white)
 
 <br>
