@@ -38,8 +38,8 @@ enum Hotkey: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Asks to paste this recording. Shift alone doesn't count: in toggle mode people type capitals in other apps
-    /// while they record. 0x2 is NX_DEVICELSHIFTKEYMASK, the left Shift only.
+    /// Asks to paste this recording instead of copying it, or the other way round. Shift alone doesn't count: in toggle
+    /// mode people type capitals in other apps while they record. 0x2 is NX_DEVICELSHIFTKEYMASK, the left Shift only.
     func isDownWithLeftShift(_ rawFlags: UInt) -> Bool { isDown(rawFlags) && rawFlags & 0x2 != 0 }
 }
 
@@ -64,6 +64,10 @@ struct HotkeyTracker {
         startedThisPress = false
         return !toggleMode && isRecording ? .stop : .none
     }
+
+    /// Shift counts for the recording this press started or stopped. A press while the last one is still transcribed was
+    /// meant for a new recording, so its Shift must not change where the last one goes.
+    func shiftCounts(isRecording: Bool) -> Bool { isRecording || !startedThisPress }
 
     /// Esc cancels a recording or transcription; a chord only cancels the recording its own press started.
     mutating func otherKey(isEscape: Bool, isRecording: Bool, isTranscribing: Bool) -> Action {

@@ -26,6 +26,22 @@ final class HotkeyTrackerTests: XCTestCase {
         XCTAssertFalse(Hotkey.fn.isDownWithLeftShift(fn | shift | 0x4), "right Shift")
     }
 
+    func testShiftCountsOnlyForTheRecordingItsPressBelongsTo() {
+        for toggleMode in [false, true] {
+            var t = HotkeyTracker()
+            _ = t.hotkey(down: true, toggleMode: toggleMode, isRecording: false)
+            XCTAssertTrue(t.shiftCounts(isRecording: true), "the press that started it")
+            _ = t.hotkey(down: false, toggleMode: toggleMode, isRecording: true)
+            if toggleMode {
+                _ = t.hotkey(down: true, toggleMode: true, isRecording: true)
+                XCTAssertTrue(t.shiftCounts(isRecording: false), "the press that stopped it, now transcribing")
+                _ = t.hotkey(down: false, toggleMode: true, isRecording: false)
+            }
+            _ = t.hotkey(down: true, toggleMode: toggleMode, isRecording: false)
+            XCTAssertFalse(t.shiftCounts(isRecording: false), "a new press while the last one is transcribed")
+        }
+    }
+
     func testShiftDoesNotStopARecording() {
         var t = HotkeyTracker()
         XCTAssertEqual(t.hotkey(down: true, toggleMode: false, isRecording: false), .start)

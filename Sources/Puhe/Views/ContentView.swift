@@ -305,7 +305,7 @@ struct SettingsView: View {
             Panel {
                 SettingRow(title: "Send text to",
                            detail: appState.autoPasteEnabled
-                               ? "Pasted where you're typing. Your clipboard is restored after."
+                               ? "Pasted where you're typing, and your clipboard is restored. Press left ⇧ with \(appState.hotkey.shortName) to only copy."
                                : "Copied to the clipboard. Press left ⇧ with \(appState.hotkey.shortName) to paste instead.") {
                     Picker("Send text to", selection: $appState.autoPasteEnabled) {
                         Text("Clipboard").tag(false)

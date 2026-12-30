@@ -212,7 +212,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             isRecording: appState.recordingState == .recording
         ))
         // After the action, so a press that starts a recording and one that stops it both count.
-        if appState.hotkey.isDownWithLeftShift(flags) { appState.requestPaste() }
+        if appState.hotkey.isDownWithLeftShift(flags),
+           tracker.shiftCounts(isRecording: appState.recordingState == .recording) { appState.swapDestination() }
     }
 
     private func handleKeyDown(_ event: NSEvent) {

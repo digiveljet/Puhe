@@ -50,7 +50,7 @@ class AppState: ObservableObject {
     @Published var engineError: String?
     /// Technical detail of the last failed recording, transcription or setting, shown in Settings.
     @Published var lastProblem: String?
-    @Published var autoPasteEnabled: Bool = UserDefaults.standard.bool(forKey: "autoPasteEnabled") {
+    @Published var autoPasteEnabled: Bool = UserDefaults.standard.object(forKey: "autoPasteEnabled") as? Bool ?? true {
         didSet { UserDefaults.standard.set(autoPasteEnabled, forKey: "autoPasteEnabled") }
     }
     @Published var toggleMode: Bool = UserDefaults.standard.bool(forKey: "toggleMode") {
@@ -83,8 +83,9 @@ class AppState: ObservableObject {
         .flatMap { try? JSONDecoder().decode([DictionaryEntry].self, from: $0) } ?? [] {
         didSet { UserDefaults.standard.set(try? JSONEncoder().encode(dictionary), forKey: "dictionary") }
     }
-    /// Left Shift was pressed with the hotkey: paste this recording even if text normally goes to the clipboard.
-    @Published private(set) var pasteThisTime = false
+    /// Left Shift was pressed with the hotkey: this recording is pasted if text is normally copied, and the other way round.
+    @Published private(set) var isSwapped = false
+    var willPaste: Bool { autoPasteEnabled != isSwapped }
     @Published private(set) var resultWasPasted = false
     /// The latest words of the recording in progress, for the overlay. What gets pasted comes from the full recording.
     @Published var liveText = ""
@@ -336,7 +337,7 @@ class AppState: ObservableObject {
         let pressed = Date()
         pressTime = pressed
         recordingStartTime = nil
-        pasteThisTime = false
+        isSwapped = false
         show(.recording)
         if pauseMedia { mediaPauser.start() }
         startLiveText()
@@ -443,10 +444,10 @@ class AppState: ObservableObject {
                     return
                 }
                 // While still transcribing, so no new recording can start and get the ⌘V as a key chord.
-                let wantsPaste = autoPasteEnabled || pasteThisTime
+                let wantsPaste = willPaste && !Self.isInOwnWindowWithoutText
                 var paste = false
                 if wantsPaste && hasAccessibilityPermission {
-                    paste = await shiftIsReleased()
+                    paste = await modifiersAreReleased()
                     guard generation == transcriptionGeneration else { return }
                 }
                 lastTranscription = result
@@ -589,15 +590,18 @@ class AppState: ObservableObject {
 
     // MARK: - Auto-Paste
 
-    func requestPaste() {
-        if recordingState == .recording || recordingState == .transcribing { pasteThisTime = true }
+    func swapDestination() {
+        if recordingState == .recording || recordingState == .transcribing { isSwapped = true }
     }
 
-    /// A Shift that is still held can turn the pasted ⌘V into ⇧⌘V, which does something else in many apps.
-    /// Waits up to a second; false if Shift is still down, and then the text should be copied instead.
-    private func shiftIsReleased() async -> Bool {
+    /// Trying it out on the welcome screen: ⌘V would only beep there.
+    private static var isInOwnWindowWithoutText: Bool { NSApp.isActive && !(NSApp.keyWindow?.firstResponder is NSText) }
+
+    /// Shift, or the dictation key in toggle mode, that is still held can turn the pasted ⌘V into ⇧⌘V or ⌥⌘V, which do
+    /// something else in many apps. Waits up to a second; false if one is still down, and then the text is copied instead.
+    private func modifiersAreReleased() async -> Bool {
         for _ in 0..<40 {
-            if !CGEventSource.flagsState(.hidSystemState).contains(.maskShift) { return true }
+            if CGEventSource.flagsState(.hidSystemState).isDisjoint(with: [.maskShift, .maskAlternate, .maskControl]) { return true }
             try? await Task.sleep(for: .milliseconds(25))
         }
         return false

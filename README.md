@@ -66,7 +66,7 @@ Requires a Mac with Apple silicon (M1 or later) and macOS 14 or later.
 | Toggle mode | Press the key once to start, again to stop (Settings → Mode) |
 | Cancel | **Esc** while recording or transcribing |
 | Another key | Right Option, Right Command or Right Control (Settings → Shortcut) |
-| Paste just this once | Press left **Shift** while holding the key |
+| Copy instead of paste, just this once | Press left **Shift** while holding the key |
 | New paragraph | Finish a sentence and pause for about three seconds |
 | Teach it a word | Settings → Dictionary → Add Word |
 | Copy an earlier result | Menu bar icon → pick one of your last 10 transcriptions |

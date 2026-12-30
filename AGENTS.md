@@ -4,7 +4,7 @@ Guidance for coding agents working in this repository.
 
 ## What is Puhe
 
-Puhe is a macOS menu bar app for push-to-talk speech transcription. The user holds the Fn key, speaks, and the transcribed text is copied to the clipboard (optionally auto-pasted). Speech recognition runs in-process with FluidAudio: Parakeet Ultra (a retrained Parakeet TDT 0.6B v3) as Core ML on the Apple Neural Engine. No Python.
+Puhe is a macOS menu bar app for push-to-talk speech transcription. The user holds the Fn key, speaks, and the transcribed text is pasted into the active app (or only copied: UserDefaults key `autoPasteEnabled`, on by default). Speech recognition runs in-process with FluidAudio: Parakeet Ultra (a retrained Parakeet TDT 0.6B v3) as Core ML on the Apple Neural Engine. No Python.
 
 ## Build & Run
 
@@ -55,7 +55,7 @@ The build uses Swift Package Manager (`swift build`), then assembles a .app bund
 - `Views/Theme.swift` — the Linear-style dark design system: colours, `Panel`, `SettingRow`, `SectionTitle`, `KeyCap`, `PuheButtonStyle` (`.puhe` / `.puhePrimary`), `StatusPill`, `WindowGround`. Windows are always dark (`preferredColorScheme(.dark)`, hidden title bar). Design context: `PRODUCT.md`, `DESIGN.md`, `.impeccable/surfaces/`.
 - `Views/Brand.swift` — `Color.puheAccent` and the template menu bar glyph. App icon: `./scripts/make-icon.sh` renders the particle orb (`scripts/make-orb-icon.swift` compiled with `ParticleOrb.swift`) to `Resources/AppIcon-1024.png` and builds every size; rerun it after changing the orb. Menu bar glyph (`Views/Brand.swift`): minimal particle sphere template image; the inner light brightens and particles grow while recording.
 
-**Shift to paste**: left Shift while the hotkey is down calls `AppState.requestPaste()`, read when the transcription is ready. Shift alone doesn't count, because in toggle mode people type capitals elsewhere while recording. Before pasting, the app stays in `transcribing` until Shift is released (⌘V could become ⇧⌘V; a ⌘V during a new recording would cancel it as a key chord) and copies instead after a second. Without the Accessibility permission the hotkey can still work (seen on macOS 27.3) while pasting can't, so the overlay says "Can't paste" and names the fix.
+**Shift does the opposite**: left Shift while the hotkey is down calls `AppState.swapDestination()`, so that recording is pasted if text is normally copied and copied if it is normally pasted (`willPaste`, read when the transcription is ready). Shift alone doesn't count, because in toggle mode people type capitals elsewhere while recording. Before pasting, the app stays in `transcribing` until Shift, Option and Control are released (⌘V could become ⇧⌘V, and in toggle mode the hotkey itself may still be down; a ⌘V during a new recording would cancel it as a key chord) and copies instead after a second. Without the Accessibility permission the hotkey can still work (seen on macOS 27.3) while pasting can't, so the overlay says "Can't paste" and names the fix.
 
 **Recording state machine**: `idle` → `recording` → `transcribing` → `result` → (auto-hide after 2s) → `idle`. Esc or a key chord calls `cancelRecording()`; a cancelled transcription's result is dropped via `transcriptionGeneration`. No new recording starts while transcribing.
 

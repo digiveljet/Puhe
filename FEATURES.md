@@ -49,10 +49,10 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 
 ## Getting the text out
 
-- The text is copied to your clipboard.
-- Or turn on auto-paste to paste the text straight into the app you're using (needs Accessibility permission, called System & App Protection Override on macOS 27.3 and later).
-- Or paste just this once: press left **Shift** while you hold the dictation key, and that dictation is pasted instead of copied. The overlay shows "Paste" so you know, or "Can't paste" if macOS hasn't given Puhe permission. In toggle mode, hold Shift as you press the key to start or stop.
-- Auto-paste puts back whatever you had copied before, so dictating never wipes your clipboard.
+- The text is pasted straight into the app you're using (needs Accessibility permission, called System & App Protection Override on macOS 27.3 and later). Until now this was off unless you turned it on. (next version)
+- Prefer the clipboard? Choose it in Settings, and the text is only copied.
+- Press left **Shift** while you hold the dictation key to do the opposite just this once: copy instead of paste (next version), or paste when you normally copy. The overlay shows "Copy" or "Paste" so you know, or "Can't paste" if macOS hasn't given Puhe permission. In toggle mode, hold Shift as you press the key to start or stop.
+- Pasting puts back whatever you had copied before, so dictating never wipes your clipboard.
 - The menu bar menu lists your last 10 transcriptions. Click one to copy it again.
 - History is kept on your Mac between launches (up to 50 items) and can be cleared from the menu.
 - The menu shows whether Puhe is ready and how to start dictating.
