@@ -19,6 +19,7 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 - Using the key together with another key, like Fn + arrow or Right ⌘ + C, doesn't start a recording.
 - If the Globe key also opens emoji or dictation, Settings shows how to turn that off.
 - Optional soft sounds when recording starts and stops (off by default).
+- Puhe can pause the music or video that's playing while you dictate and continue it when you stop (off by default). It never starts something that wasn't playing. Calls and game sounds are left alone. (next version)
 - Choose which microphone to use, or follow the system default.
 - Very short taps are ignored, so a stray key press doesn't start a transcription.
 - A glowing orb of drifting particles rises above the Dock while you speak. It breathes calmly with your voice, with a timer under it, so you know Puhe hears you without it pulling your attention.

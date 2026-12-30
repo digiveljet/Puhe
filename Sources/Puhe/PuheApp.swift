@@ -163,6 +163,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Quitting or updating in the middle of a recording must not leave the music paused.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let playback = AppState.shared.mediaPauser.stop() else { return .terminateNow }
+        Task {
+            await playback.value
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         removeKeyMonitors()
         Task {

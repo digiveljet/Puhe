@@ -35,6 +35,7 @@ Private, free and open. Speech recognition runs entirely on the user's Mac: no a
 - Filler words ("um", "öö") and repeated phrases are removed by rules, on by default. No AI rewriting: Apple's on-device model doesn't support Finnish (checked 2026-12-26).
 - Live text in the overlay while speaking. It is never typed into the active app before the recording ends: the model still revises its last words.
 - A pause of about three seconds after a finished sentence starts a new paragraph, on by default.
+- Can pause the playing music or video while recording, off by default. Only media players macOS knows about; calls and games are left alone.
 - Requires microphone and Accessibility permissions (Accessibility is needed for the global hotkey and for pasting).
 - History of the last 50 transcriptions is kept locally; recordings are deleted after transcription.
 - Released as a signed, notarized DMG on GitHub; installed copies update themselves with Sparkle.

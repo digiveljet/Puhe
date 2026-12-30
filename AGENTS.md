@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for coding agents working in this repository.
 
 ## What is Puhe
 
@@ -27,7 +27,7 @@ open build/Puhe.app
 # Dev build that shows onboarding on every launch (keeps the model)
 ./build.sh --onboarding
 
-# Unit tests (hotkey state machine, live audio buffer, dictionary, filler words, paragraphs, setup error headlines)
+# Unit tests (hotkey state machine, live audio buffer, dictionary, filler words, paragraphs, setup error headlines, media pausing)
 swift test
 ```
 
@@ -46,6 +46,7 @@ The build uses Swift Package Manager (`swift build`), then assembles a .app bund
 - `Models/Paragraphs.swift` — starts a paragraph when a finished sentence is followed by `pause` (2.5 s) of silence (UserDefaults key `splitParagraphs`, on by default). Silence is measured from the last token with a letter or digit: the model times the full stop just before the next word, so gaps between word timings read as zero.
 - `Models/FillerWords.swift` — drops hesitation sounds and repeated phrases with regexes, before the dictionary runs (UserDefaults key `removeFillers`, on by default). Language-dependent rules use `NLLanguageRecognizer`: "um" is a word in German, Portuguese, Croatian, Slovak, Czech and Slovenian; "öö" is a word in Estonian, which macOS reports as Finnish, so it is removed only when the Mac's languages include Finnish or Finland. Test inputs are real model output; add new ones the same way.
 - `AudioRecorderService` — Records via `AVAudioEngine`, converts to 16kHz mono 16-bit PCM WAV for the transcription model. Everything slow runs on its own queue, and a connected but silent microphone is kept ready (50 ms to start instead of 110–170), only for built-in and USB inputs. The overlay doesn't wait for it, but its red light, timer and sound do (`recordingStartTime` is set when the microphone is on).
+- `MediaPauser` — pauses the playing music or video while recording (UserDefaults key `pauseMedia`, off by default). `AppState.show()` ends the pause, so every way out of `recording` does. It uses the private MediaRemote framework through `/usr/bin/osascript`, because since macOS 15.4 only Apple's own programs may read what is playing. An open audio stream (Core Audio's `IsRunningOutput`) doesn't mean playing: some players keep it open while paused. Muting the output isn't an alternative: many USB interfaces have no mute.
 - `AudioMeter` — the voice level for the orb, 47 times a second. Never put anything that changes this often in `AppState`: every view that watches it redraws, the hidden Settings window included, and the main thread falls behind. For the same reason view bodies must not ask the system for things (`SMAppService`, disk).
 - Timings: `log show --last 5m --info --predicate 'subsystem == "com.digiveljet.puhe"'` shows "Microphone on after … ms" and "Text … ms after letting go". In zsh use `/usr/bin/log`.
 - `Views/SpeechModelSection.swift` — Settings section with the model's name, size, engine version, Remove and Download Again. Downloads from here and from the welcome screen both go through `AppState.downloadModel()`, so only one runs at a time. A download lands in `engine/.download/` and replaces the installed model only when complete. `SpeechModel.engineVersion` must match the pinned FluidAudio (a test checks it).

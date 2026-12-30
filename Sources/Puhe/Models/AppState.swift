@@ -62,6 +62,9 @@ class AppState: ObservableObject {
     @Published var playSounds: Bool = UserDefaults.standard.bool(forKey: "playSounds") {
         didSet { UserDefaults.standard.set(playSounds, forKey: "playSounds") }
     }
+    @Published var pauseMedia: Bool = UserDefaults.standard.bool(forKey: "pauseMedia") {
+        didSet { UserDefaults.standard.set(pauseMedia, forKey: "pauseMedia") }
+    }
     /// nil means the system default input.
     @Published var inputDeviceUID: String? = UserDefaults.standard.string(forKey: "inputDeviceUID") {
         didSet {
@@ -86,6 +89,7 @@ class AppState: ObservableObject {
     /// The latest words of the recording in progress, for the overlay. What gets pasted comes from the full recording.
     @Published var liveText = ""
     let meter = AudioMeter()
+    let mediaPauser = MediaPauser()
     @Published private(set) var hasAccessibilityPermission = AXIsProcessTrusted()
     @Published private(set) var microphonePermission = AVCaptureDevice.authorizationStatus(for: .audio)
 
@@ -334,6 +338,7 @@ class AppState: ObservableObject {
         recordingStartTime = nil
         pasteThisTime = false
         show(.recording)
+        if pauseMedia { mediaPauser.start() }
         startLiveText()
         let started = audioRecorder.start(deviceUID: inputDeviceUID)
         Task {
@@ -517,6 +522,7 @@ class AppState: ObservableObject {
     private func show(_ state: RecordingState, hideAfter seconds: Double? = nil) {
         hideTask?.cancel()
         hideTask = nil
+        if state != .recording { mediaPauser.stop() }
         recordingState = state
         guard let seconds else { return }
         hideTask = Task { [weak self] in

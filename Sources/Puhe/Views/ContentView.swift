@@ -200,6 +200,13 @@ struct SettingsView: View {
                         .toggleStyle(.switch)
                         .controlSize(.small)
                 }
+                PanelDivider()
+                SettingRow(title: "Pause music and video", detail: "While you dictate. Playback continues when you stop.") {
+                    Toggle("Pause music and video", isOn: $appState.pauseMedia)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                }
             }
             HStack(spacing: 6) {
                 KeyCap("esc")
