@@ -19,7 +19,7 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 - Using the key together with another key, like Fn + arrow or Right ⌘ + C, doesn't start a recording.
 - If the Globe key also opens emoji or dictation, Settings shows how to turn that off.
 - Optional soft sounds when recording starts and stops (off by default).
-- Puhe can pause the music or video that's playing while you dictate and continue it when you stop (off by default). It never starts something that wasn't playing. Calls and game sounds are left alone. (next version)
+- Puhe can pause the music or video that's playing while you dictate and continue it when you stop (off by default). It never starts something that wasn't playing. Calls and game sounds are left alone.
 - Choose which microphone to use, or follow the system default.
 - Very short taps are ignored, so a stray key press doesn't start a transcription.
 - A glowing orb of drifting particles rises above the Dock while you speak. It breathes calmly with your voice, with a timer under it, so you know Puhe hears you without it pulling your attention.
@@ -49,9 +49,9 @@ Puhe turns your speech into text on your Mac. Hold a key, talk, let go, and the 
 
 ## Getting the text out
 
-- The text is pasted straight into the app you're using (needs Accessibility permission, called System & App Protection Override on macOS 27.3 and later). Until now this was off unless you turned it on. (next version)
+- The text is pasted straight into the app you're using (needs Accessibility permission, called System & App Protection Override on macOS 27.3 and later).
 - Prefer the clipboard? Choose it in Settings, and the text is only copied.
-- Press left **Shift** while you hold the dictation key to do the opposite just this once: copy instead of paste (next version), or paste when you normally copy. The overlay shows "Copy" or "Paste" so you know, or "Can't paste" if macOS hasn't given Puhe permission. In toggle mode, hold Shift as you press the key to start or stop.
+- Press left **Shift** while you hold the dictation key to do the opposite just this once: copy instead of paste, or paste when you normally copy. The overlay shows "Copy" or "Paste" so you know, or "Can't paste" if macOS hasn't given Puhe permission. In toggle mode, hold Shift as you press the key to start or stop.
 - Pasting puts back whatever you had copied before, so dictating never wipes your clipboard.
 - The menu bar menu lists your last 10 transcriptions. Click one to copy it again.
 - History is kept on your Mac between launches (up to 50 items) and can be cleared from the menu.
