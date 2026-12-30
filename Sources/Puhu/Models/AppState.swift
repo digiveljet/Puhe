@@ -117,7 +117,7 @@ class AppState: ObservableObject {
 
     nonisolated static let appSupportURL: URL = {
         let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("Puhe")
+            .appendingPathComponent("Puhu")
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }()
@@ -154,7 +154,7 @@ class AppState: ObservableObject {
     func cancelModelDownload() { setup?.cancel() }
 
     /// Not while something uses the model or is about to. An earlier model stays: it is there because a newer one is
-    /// on its way or doesn't run on this Mac, and Puhe can't download it again.
+    /// on its way or doesn't run on this Mac, and Puhu can't download it again.
     var canRemoveModel: Bool {
         setup == nil && !isStartingEngine && !isUpgradingModel
             && recordingState != .recording && recordingState != .transcribing
@@ -196,7 +196,7 @@ class AppState: ObservableObject {
             // FluidAudio has already fetched damaged files again once by now, so this Mac can't run it.
             UserDefaults.standard.set(attempt, forKey: "failedModelUpgrade")
             try? FileManager.default.removeItem(at: SpeechModel.current.directory)
-            report("The new speech model didn't start on this Mac, so Puhe keeps using the old one: \(error.localizedDescription)")
+            report("The new speech model didn't start on this Mac, so Puhu keeps using the old one: \(error.localizedDescription)")
         }
     }
 
@@ -293,7 +293,7 @@ class AppState: ObservableObject {
             try? FileManager.default.removeItem(at: SpeechModel.markerURL)
             isSetupComplete = false
             setupPhase = .notStarted
-            engineError = "The speech model was damaged. Download it again in Puhe settings."
+            engineError = "The speech model was damaged. Download it again in Puhu settings."
             NotificationCenter.default.post(name: .openSettings, object: nil)
         } catch {
             isTranscriptionEngineReady = false
@@ -311,7 +311,7 @@ class AppState: ObservableObject {
 
         guard isTranscriptionEngineReady else {
             if !isSetupComplete {
-                show(.error("Puhe has no speech model yet. Download it in Settings."), hideAfter: 3)
+                show(.error("Puhu has no speech model yet. Download it in Settings."), hideAfter: 3)
                 NotificationCenter.default.post(name: .openSettings, object: nil)
             } else if isStartingEngine {
                 show(.error("Engine is still starting, try again in a moment"), hideAfter: 3)
@@ -356,7 +356,7 @@ class AppState: ObservableObject {
                 guard pressTime == pressed else { return }
                 liveTextTask?.cancel()
                 transcriptionGeneration += 1
-                show(.error("Couldn't start the microphone. Check Input in Puhe settings."), hideAfter: 4)
+                show(.error("Couldn't start the microphone. Check Input in Puhu settings."), hideAfter: 4)
             }
         }
     }
@@ -454,7 +454,7 @@ class AppState: ObservableObject {
                 transcriptionHistory.insert(result, at: 0)
                 resultWasPasted = paste
                 if wantsPaste && !hasAccessibilityPermission {
-                    show(.error("Copied, not pasted. Allow pasting in Puhe Settings › Permissions."), hideAfter: 5)
+                    show(.error("Copied, not pasted. Allow pasting in Puhu Settings › Permissions."), hideAfter: 5)
                 } else {
                     show(.result(result.text), hideAfter: 2)
                 }
@@ -470,7 +470,7 @@ class AppState: ObservableObject {
                 if duration < 1 {
                     show(.idle)
                 } else {
-                    show(.error("No sound from the microphone. Check Input in Puhe settings."), hideAfter: 4)
+                    show(.error("No sound from the microphone. Check Input in Puhu settings."), hideAfter: 4)
                 }
             } catch {
                 // A cancelled request must not touch the overlay of whatever the user is doing now.
@@ -511,7 +511,7 @@ class AppState: ObservableObject {
         sound.play()
     }
 
-    private static let log = Logger(subsystem: "com.digiveljet.puhe", category: "app")
+    private static let log = Logger(subsystem: "com.digiveljet.puhu", category: "app")
 
     /// Logs a failure (visible in Console.app) and keeps it for Settings.
     private func report(_ detail: String) {
@@ -641,7 +641,7 @@ class AppState: ObservableObject {
 
     func requestAccessibilityPermission() {
         let options = [kAXTrustedCheckOptionPrompt.takeRetainedValue(): true] as CFDictionary
-        // The prompt only appears while Puhe has no Accessibility entry yet; otherwise the call does nothing.
+        // The prompt only appears while Puhu has no Accessibility entry yet; otherwise the call does nothing.
         if !AXIsProcessTrustedWithOptions(options) {
             Self.openSystemSettings("com.apple.preference.security?Privacy_Accessibility")
         }
@@ -693,9 +693,9 @@ class AppState: ObservableObject {
             if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
             report("Open at Login failed: \(error.localizedDescription)")
-            // Happens when macOS remembers another build of Puhe, or when the user turned Puhe off there.
+            // Happens when macOS remembers another build of Puhu, or when the user turned Puhu off there.
             SMAppService.openSystemSettingsLoginItems()
-            show(.error("macOS refused. \(newValue ? "Add Puhe with the + button" : "Remove Puhe") in Login Items, which is now open."),
+            show(.error("macOS refused. \(newValue ? "Add Puhu with the + button" : "Remove Puhu") in Login Items, which is now open."),
                  hideAfter: 8)
         }
         refreshLaunchAtLogin()

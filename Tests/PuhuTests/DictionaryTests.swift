@@ -1,11 +1,11 @@
 import XCTest
-@testable import Puhe
+@testable import Puhu
 
 final class DictionaryTests: XCTestCase {
     private let dictionary = [
         DictionaryEntry(written: "Supabase", heard: "superbase"),
         DictionaryEntry(written: "Claude Code"),
-        DictionaryEntry(written: "Puhe"),
+        DictionaryEntry(written: "Puhu"),
         DictionaryEntry(written: "C++", heard: "see plus plus"),
     ]
 
@@ -15,11 +15,11 @@ final class DictionaryTests: XCTestCase {
     }
 
     func testFixesCaseOfTheWordItself() {
-        XCTAssertEqual(dictionary.apply(to: "Open claude code and puhe."), "Open Claude Code and Puhe.")
+        XCTAssertEqual(dictionary.apply(to: "Open claude code and puhu."), "Open Claude Code and Puhu.")
     }
 
     func testLeavesLongerWordsAlone() {
-        XCTAssertEqual(dictionary.apply(to: "Puhelin soi, puheen jälkeen."), "Puhelin soi, puheen jälkeen.")
+        XCTAssertEqual(dictionary.apply(to: "Puhuin pitkään, puhuja lähti."), "Puhuin pitkään, puhuja lähti.")
         XCTAssertEqual([DictionaryEntry(written: "Ä", heard: "a")].apply(to: "äa a"), "äa Ä")
     }
 

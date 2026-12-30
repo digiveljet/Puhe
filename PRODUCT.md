@@ -14,7 +14,7 @@ Mac power users: developers, writers and makers who type all day and want to dic
 
 ## Product Purpose
 
-Hold a key, speak, and the words land in the app you are using. Puhe turns speech into text on the Mac itself and either pastes it or copies it to the clipboard. Success is dictation that feels instant and invisible: one key, no window switching, no cleanup.
+Hold a key, speak, and the words land in the app you are using. Puhu turns speech into text on the Mac itself and either pastes it or copies it to the clipboard. Success is dictation that feels instant and invisible: one key, no window switching, no cleanup.
 
 ## Positioning
 
@@ -42,7 +42,7 @@ Private, free and open. Speech recognition runs entirely on the user's Mac: no a
 
 ## Brand Commitments
 
-- Name: Puhe (Finnish for "speech").
+- Name: Puhu (Finnish for "speak", as in telling someone to). It was Puhe ("speech") up to 2026.12.8; the user wants no trace of the old name that people can see.
 - The user has made Linear.app's visual style binding for the app's windows and overlay, always in dark appearance.
 - The recording orb is a glowing sphere of particles in the app icon's colours (cyan, blue, violet, magenta, coral) over flowing plasma, with a dark core, no white centre; the user wants it mysterious. The recording timer must be visible next to it.
 - App icon: the particle orb itself on a deep indigo tile, rendered from the overlay's drawing code (`./scripts/make-icon.sh`). The menu bar shows a very simple shaded orb. (The earlier gradient speech-bubble artwork is archived in Arkisto.)

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-osascript -e 'tell application "Puhe" to quit' 2>/dev/null || true
+pgrep -xq Puhu && osascript -e 'tell application "Puhu" to quit' 2>/dev/null || true
 
 set -e
 
@@ -81,14 +81,14 @@ if [ "$ALWAYS_ONBOARDING" = true ]; then
 fi
 
 if [ "$PRODUCTION_BUILD" = true ]; then
-    echo "Building Puhe (PRODUCTION)..."
+    echo "Building Puhu (PRODUCTION)..."
 else
-    echo "Building Puhe (dev build)..."
+    echo "Building Puhu (dev build)..."
 fi
 
 # Configuration
-APP_NAME="Puhe"
-BUNDLE_ID="com.digiveljet.puhe"
+APP_NAME="Puhu"
+BUNDLE_ID="com.digiveljet.puhu"
 
 if [ "$PRODUCTION_BUILD" = true ]; then
     BUILD_DIR="dist"
@@ -163,14 +163,14 @@ cp Resources/Info.plist "$CONTENTS_DIR/Info.plist"
 # Compile Asset Catalog
 echo "Compiling assets..."
 # Absolute paths: actool's shared helper resolves relative ones against the project that started it.
-xcrun actool "$PWD/Sources/Puhe/Assets.xcassets" --compile "$PWD/$RESOURCES_DIR" --platform macosx --minimum-deployment-target 14.0 --app-icon AppIcon --output-partial-info-plist "$PWD/$BUILD_DIR/assetcatalog_generated_info.plist"
+xcrun actool "$PWD/Sources/Puhu/Assets.xcassets" --compile "$PWD/$RESOURCES_DIR" --platform macosx --minimum-deployment-target 14.0 --app-icon AppIcon --output-partial-info-plist "$PWD/$BUILD_DIR/assetcatalog_generated_info.plist"
 
 # Set proper permissions
 chmod +x "$MACOS_DIR/$APP_NAME"
 
 echo "Code signing app..."
 
-ENTITLEMENTS="Resources/Puhe.entitlements"
+ENTITLEMENTS="Resources/Puhu.entitlements"
 
 # Find signing identity
 SIGNING_IDENTITY=$(security find-identity -v -p codesigning | grep "Developer ID Application: Digiveljet Oy" | head -1 | sed 's/.*"\(.*\)".*/\1/' || true)
@@ -288,14 +288,16 @@ if [ "$CREATE_DMG" = true ]; then
         fi
 
         # The app reads appcast.xml from the latest GitHub release (SUFeedURL), so upload it with the DMG.
+        # Builds before 10 were called Puhe and can't install an app with another name and bundle ID: they get the link.
         echo "  Generating appcast..."
         APPCAST_DIR="$BUILD_DIR/appcast"
         rm -rf "$APPCAST_DIR"
         mkdir -p "$APPCAST_DIR"
         cp "$DMG_PATH" "$APPCAST_DIR/"
         "$SPARKLE_BIN/generate_appcast" --account puhe \
-            --download-url-prefix "https://github.com/digiveljet/Puhe/releases/download/v$APP_VERSION/" \
-            --link "https://github.com/digiveljet/Puhe" "$APPCAST_DIR"
+            --download-url-prefix "https://github.com/digiveljet/Puhu/releases/download/v$APP_VERSION/" \
+            --link "https://puhu.kivivuori.fi" \
+            --informational-update-versions "<10" "$APPCAST_DIR"
         mv "$APPCAST_DIR/appcast.xml" "$BUILD_DIR/appcast.xml"
         rm -rf "$APPCAST_DIR"
         echo "  Appcast: $BUILD_DIR/appcast.xml"
@@ -308,7 +310,7 @@ fi
 # Clean the downloaded model (test the model download)
 if [ "$CLEAN_MODELS" = true ] || [ "$CLEAN_USER_DATA" = true ]; then
     echo ""
-    APP_SUPPORT_DIR="$HOME/Library/Application Support/Puhe"
+    APP_SUPPORT_DIR="$HOME/Library/Application Support/Puhu"
     # engine/ is the native model; venv/ and models/ are left over from the old Python engine.
     for dir in engine venv models; do
         if [ -d "$APP_SUPPORT_DIR/$dir" ]; then

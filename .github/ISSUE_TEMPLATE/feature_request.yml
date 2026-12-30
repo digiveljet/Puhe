@@ -1,5 +1,5 @@
 name: Feature idea
-description: Suggest something Puhe could do
+description: Suggest something Puhu could do
 labels: [enhancement]
 body:
   - type: textarea

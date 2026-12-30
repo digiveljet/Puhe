@@ -99,7 +99,7 @@ struct SettingsView: View {
                 .frame(width: 40, height: 40)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Puhe")
+                Text("Puhu")
                     .font(.system(size: 17, weight: .semibold))
                     .tracking(-0.3)
                     .foregroundStyle(Theme.text)
@@ -127,7 +127,7 @@ struct SettingsView: View {
             HStack(spacing: 8) {
                 StatusPill(color: Theme.danger, text: "No speech model")
                 Button(headerProblem == nil ? "Download" : "Try Again") { appState.downloadModel() }
-                    .buttonStyle(.puhePrimary)
+                    .buttonStyle(.puhuPrimary)
             }
         } else if appState.isTranscriptionEngineReady {
             StatusPill(color: Theme.success, text: "Ready")
@@ -138,7 +138,7 @@ struct SettingsView: View {
                 Button("Restart") {
                     Task { await appState.startTranscriptionEngine() }
                 }
-                .buttonStyle(.puhe)
+                .buttonStyle(.puhu)
             }
         } else {
             StatusPill(color: Theme.warning, text: "Starting…")
@@ -159,9 +159,9 @@ struct SettingsView: View {
                 SettingRow(title: "Something went wrong", detail: problem) {
                     HStack(spacing: 8) {
                         Button("Copy") { appState.copyToClipboard(problem) }
-                            .buttonStyle(.puhe)
+                            .buttonStyle(.puhu)
                         Button("Clear") { appState.lastProblem = nil }
-                            .buttonStyle(.puhe)
+                            .buttonStyle(.puhu)
                     }
                 }
             }
@@ -186,11 +186,11 @@ struct SettingsView: View {
                 if appState.hotkey == .fn && appState.globeKeyHasSystemAction {
                     PanelDivider()
                     SettingRow(title: "Globe key does something else",
-                               detail: "Set “Press 🌐 key to” to “Do Nothing” so it only starts Puhe.") {
+                               detail: "Set “Press 🌐 key to” to “Do Nothing” so it only starts Puhu.") {
                         Button("Keyboard Settings") {
                             AppState.openSystemSettings("com.apple.Keyboard-Settings.extension")
                         }
-                        .buttonStyle(.puhe)
+                        .buttonStyle(.puhu)
                     }
                 }
                 PanelDivider()
@@ -223,14 +223,14 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             SectionTitle(text: "Dictionary")
             Panel {
-                SettingRow(title: "Your words", detail: "Names and terms Puhe should spell your way.") {
+                SettingRow(title: "Your words", detail: "Names and terms Puhu should spell your way.") {
                     Button("Add Word") {
                         let entry = DictionaryEntry()
                         appState.dictionary.insert(entry, at: 0)
                         // The new field exists only after the next view update.
                         DispatchQueue.main.async { focusedEntry = entry.id }
                     }
-                    .buttonStyle(.puhe)
+                    .buttonStyle(.puhu)
                 }
                 ForEach(appState.dictionary) { entry in
                     PanelDivider()
@@ -238,7 +238,7 @@ struct SettingsView: View {
                 }
             }
             if !appState.dictionary.isEmpty {
-                Text("Still comes out wrong? After “instead of”, type what Puhe writes now.")
+                Text("Still comes out wrong? After “instead of”, type what Puhu writes now.")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
                     .padding(.leading, 2)
@@ -249,14 +249,14 @@ struct SettingsView: View {
 
     private func dictionaryRow(_ entry: DictionaryEntry) -> some View {
         HStack(spacing: 8) {
-            PuheTextField(title: "Word", prompt: "Word or name", text: dictionaryText(entry.id, \.written))
+            PuhuTextField(title: "Word", prompt: "Word or name", text: dictionaryText(entry.id, \.written))
                 .focused($focusedEntry, equals: entry.id)
             Text("instead of")
                 .font(.system(size: 12))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize()
                 .accessibilityHidden(true)
-            PuheTextField(title: "Instead of", prompt: "Optional", text: dictionaryText(entry.id, \.heard))
+            PuhuTextField(title: "Instead of", prompt: "Optional", text: dictionaryText(entry.id, \.heard))
             Button {
                 appState.dictionary.removeAll { $0.id == entry.id }
             } label: {
@@ -384,7 +384,7 @@ struct SettingsView: View {
             Image(systemName: "lock.fill").font(.system(size: 10))
             Text("Free, open source and fully on-device.")
             Spacer()
-            Link("Source code", destination: URL(string: "https://github.com/digiveljet/Puhe")!)
+            Link("Source code", destination: URL(string: "https://github.com/digiveljet/Puhu")!)
                 .foregroundStyle(Theme.accentText)
         }
         .font(.system(size: 12))
@@ -412,7 +412,7 @@ struct PermissionRow: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.9)))
             } else {
                 Button(buttonTitle, action: action)
-                    .buttonStyle(.puhe)
+                    .buttonStyle(.puhu)
                     .transition(.opacity)
             }
         }

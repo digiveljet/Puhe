@@ -2,14 +2,14 @@
 import PackageDescription
 
 let package = Package(
-    name: "Puhe",
+    name: "Puhu",
     platforms: [
         .macOS(.v14)
     ],
     products: [
         .executable(
-            name: "Puhe",
-            targets: ["Puhe"]
+            name: "Puhu",
+            targets: ["Puhu"]
         )
     ],
     dependencies: [
@@ -19,21 +19,21 @@ let package = Package(
     ],
     targets: [
         .executableTarget(
-            name: "Puhe",
+            name: "Puhu",
             dependencies: [
                 .product(name: "FluidAudio", package: "FluidAudio"),
                 .product(name: "Sparkle", package: "Sparkle")
             ],
-            path: "Sources/Puhe",
+            path: "Sources/Puhu",
             // build.sh compiles the asset catalog with actool
             exclude: ["Assets.xcassets"],
             // build.sh copies Sparkle.framework into Contents/Frameworks
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
         .testTarget(
-            name: "PuheTests",
-            dependencies: ["Puhe"],
-            path: "Tests/PuheTests"
+            name: "PuhuTests",
+            dependencies: ["Puhu"],
+            path: "Tests/PuhuTests"
         )
     ],
     swiftLanguageModes: [.v5]

@@ -1,5 +1,5 @@
 import XCTest
-@testable import Puhe
+@testable import Puhu
 
 final class FillerWordsTests: XCTestCase {
     private func check(_ said: String, _ expected: String, line: UInt = #line) {

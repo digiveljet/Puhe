@@ -1,5 +1,5 @@
 // Renders the app icon master from the same particle orb the recording overlay draws.
-// Usage: ./scripts/make-icon.sh   (compiles this with Sources/Puhe/Views/ParticleOrb.swift)
+// Usage: ./scripts/make-icon.sh   (compiles this with Sources/Puhu/Views/ParticleOrb.swift)
 import AppKit
 import SwiftUI
 

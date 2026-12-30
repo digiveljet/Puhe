@@ -1,6 +1,6 @@
 import AVFoundation
 import XCTest
-@testable import Puhe
+@testable import Puhu
 
 final class HotkeyTrackerTests: XCTestCase {
     func testHoldModeStartsOnPressAndStopsOnRelease() {

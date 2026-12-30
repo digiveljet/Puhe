@@ -1,5 +1,5 @@
 import XCTest
-@testable import Puhe
+@testable import Puhu
 
 @MainActor
 final class MediaPauserTests: XCTestCase {

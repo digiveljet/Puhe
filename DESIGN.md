@@ -1,5 +1,5 @@
 ---
-name: Puhe
+name: Puhu
 description: Dark, Linear-style macOS dictation utility whose only light is the particle orb.
 colors:
   ground: "#08090A"
@@ -86,13 +86,13 @@ components:
     padding: "8px 14px"
 ---
 
-# Design System: Puhe
+# Design System: Puhu
 
 ## Overview
 
 **Creative North Star: "The orb is the only light"**
 
-Puhe is a menu bar dictation app for Mac power users, styled after Linear: near-black grounds, hairline-bordered panels, compact controls and quiet secondary text. Everything is dark and still, so the one thing that glows, the particle orb that rises above the Dock while you speak, means exactly one thing: Puhe is listening.
+Puhu is a menu bar dictation app for Mac power users, styled after Linear: near-black grounds, hairline-bordered panels, compact controls and quiet secondary text. Everything is dark and still, so the one thing that glows, the particle orb that rises above the Dock while you speak, means exactly one thing: Puhu is listening.
 
 The windows (onboarding and settings) are tools visited rarely, so they are dense, calm and native in behaviour. The overlay is seen dozens of times a day, so it is small, never takes focus, never covers the text you're typing into, and changes state in place rather than popping new things.
 
@@ -134,9 +134,9 @@ Keycaps 5 pt, controls 6 pt, panels 10 pt (content clipped to the radius), overl
 ## Components
 
 - **Panel + SettingRow**: the unit of every window. Hover and selection are not used on rows; controls carry interaction.
-- **PuheButtonStyle**: 28 pt compact buttons; secondary is white 5% with a border (9% on hover), primary is accent. One filled button per view: the current step's action, then Done.
+- **PuhuButtonStyle**: 28 pt compact buttons; secondary is white 5% with a border (9% on hover), primary is accent. One filled button per view: the current step's action, then Done.
 - **MenuField**: pop-up choice as a white-5% field of fixed 196 pt width with the native menu behind it; the label uses primary text.
-- **PuheTextField**: one-line text field in the MenuField box; the border turns accent text violet while editing, and the placeholder is drawn in secondary text because AppKit's own fails AA.
+- **PuhuTextField**: one-line text field in the MenuField box; the border turns accent text violet while editing, and the placeholder is drawn in secondary text because AppKit's own fails AA.
 - **StatusPill**: dot plus short label in a hairline capsule; detail goes in its help tooltip.
 - **KeyCap**: names a key (esc, Fn, Right ⌘).
 - **Onboarding header**: the live `ParticleOrb` (level 0.2) above the title, the same orb as the overlay.

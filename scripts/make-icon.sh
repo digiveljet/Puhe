@@ -4,9 +4,9 @@
 set -e
 MASTER="Resources/AppIcon-1024.png"
 TOOL="$(mktemp -d)/make-orb-icon"
-swiftc -O -parse-as-library -o "$TOOL" scripts/make-orb-icon.swift Sources/Puhe/Views/ParticleOrb.swift
+swiftc -O -parse-as-library -o "$TOOL" scripts/make-orb-icon.swift Sources/Puhu/Views/ParticleOrb.swift
 "$TOOL" "$MASTER"
-OUT="Sources/Puhe/Assets.xcassets/AppIcon.appiconset"
+OUT="Sources/Puhu/Assets.xcassets/AppIcon.appiconset"
 for points in 16 32 128 256 512; do
     for scale in 1 2; do
         px=$((points * scale))

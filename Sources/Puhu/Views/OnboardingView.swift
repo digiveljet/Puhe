@@ -21,7 +21,7 @@ struct OnboardingView: View {
                     .frame(width: 150, height: 120)
                     .padding(.top, -24)
                     .padding(.bottom, -14)
-                Text("Set up Puhe")
+                Text("Set up Puhu")
                     .font(.system(size: 22, weight: .semibold))
                     .tracking(-0.4)
                     .foregroundStyle(Theme.text)
@@ -34,7 +34,7 @@ struct OnboardingView: View {
 
             Panel {
                 StepRow(mark: mark(.microphone), title: "Allow the microphone",
-                        detail: "Puhe listens only while you hold the key.") {
+                        detail: "Puhu listens only while you hold the key.") {
                     Button(appState.microphonePermission == .notDetermined ? "Allow" : "Open Settings") {
                         appState.requestMicrophonePermission()
                     }
@@ -48,7 +48,7 @@ struct OnboardingView: View {
                 }
                 PanelDivider()
                 StepRow(mark: mark(.model), title: "Download the speech model",
-                        detail: "About 630 MB, once. After that Puhe works offline.") {
+                        detail: "About 630 MB, once. After that Puhu works offline.") {
                     modelButton
                 } extra: {
                     ModelDownloadStatus()
@@ -72,7 +72,7 @@ struct OnboardingView: View {
                     dismissWindow(id: "settings")
                 }
                 // The current step owns the one filled button until only the optional try-out is left.
-                .buttonStyle(PuheButtonStyle(kind: currentStep == nil || currentStep == .tryIt ? .primary : .secondary))
+                .buttonStyle(PuhuButtonStyle(kind: currentStep == nil || currentStep == .tryIt ? .primary : .secondary))
                 .keyboardShortcut(.defaultAction)
                 .disabled(!appState.isSetupComplete)
             }
@@ -99,8 +99,8 @@ struct OnboardingView: View {
         return step == currentStep ? .current : .pending
     }
 
-    private func style(for step: Step) -> PuheButtonStyle {
-        PuheButtonStyle(kind: step == currentStep ? .primary : .secondary)
+    private func style(for step: Step) -> PuhuButtonStyle {
+        PuhuButtonStyle(kind: step == currentStep ? .primary : .secondary)
     }
 
     private var triedIt: Bool {
@@ -119,10 +119,10 @@ struct OnboardingView: View {
     private var modelButton: some View {
         if appState.isDownloadingModel {
             Button("Cancel") { appState.cancelModelDownload() }
-                .buttonStyle(.puhe)
+                .buttonStyle(.puhu)
         } else if case .failed = appState.setupPhase {
             Button("Try Again", action: appState.downloadModel)
-                .buttonStyle(.puhePrimary)
+                .buttonStyle(.puhuPrimary)
         } else {
             Button("Download", action: appState.downloadModel)
                 .buttonStyle(style(for: .model))

@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 
 extension Color {
-    /// Puhe violet, shared by the app icon, overlay and setup screens.
-    static let puheAccent = Color(red: 0.43, green: 0.35, blue: 1.0)
+    /// Puhu violet, shared by the app icon, overlay and setup screens.
+    static let puhuAccent = Color(red: 0.43, green: 0.35, blue: 1.0)
 }
 
 /// Menu bar glyph: the particle orb at its most minimal, a sphere of particles around a faint inner light.

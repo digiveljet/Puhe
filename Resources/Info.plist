@@ -5,15 +5,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>Puhe</string>
+	<string>Puhu</string>
 	<key>CFBundleIconName</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.digiveljet.puhe</string>
+	<string>com.digiveljet.puhu</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Puhe</string>
+	<string>Puhu</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -27,11 +27,11 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Puhe needs microphone access to record speech for transcription.</string>
+	<string>Puhu needs microphone access to record speech for transcription.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>SUFeedURL</key>
-	<string>https://github.com/digiveljet/Puhe/releases/latest/download/appcast.xml</string>
+	<string>https://github.com/digiveljet/Puhu/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>X280a40rO5cbMuLM3gdbkzUZ+S7sgDQwt/oPFHvbgq4=</string>
 </dict>

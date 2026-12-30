@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-20T12:05:48.984432+00:00",
-  "title": "Design System: Puhe",
+  "title": "Design System: Puhu",
   "extensions": {
     "colorMeta": {
       "ground": {
@@ -131,7 +131,7 @@
   ],
   "narrative": {
     "northStar": "The orb is the only light",
-    "overview": "A dark, Linear-style menu bar dictation utility. Windows are dense, calm and native; the overlay is small, never takes focus and changes state in place. Only the violet orb glows, so glow always means Puhe is listening.",
+    "overview": "A dark, Linear-style menu bar dictation utility. Windows are dense, calm and native; the overlay is small, never takes focus and changes state in place. Only the violet orb glows, so glow always means Puhu is listening.",
     "keyCharacteristics": [
       "Always dark",
       "One violet accent; state colours only for state",

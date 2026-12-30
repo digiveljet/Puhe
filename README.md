@@ -1,38 +1,38 @@
 <div align="center">
 
-<img src="docs/images/icon.png" width="128" height="128" alt="Puhe app icon: a glowing sphere of particles">
+<img src="docs/images/icon.png" width="128" height="128" alt="Puhu app icon: a glowing sphere of particles">
 
-# Puhe
+# Puhu
 
 **Hold a key, speak, and your words appear wherever you're typing.**
 
 Free, open-source dictation for the Mac menu bar.<br>
 Speech recognition runs entirely on your Mac: no account, no cloud, no audio leaves your computer.
 
-**[Try it on the website](https://puhe.kivivuori.fi)** · [Download](https://github.com/digiveljet/Puhe/releases/latest)
+**[Try it on the website](https://puhu.kivivuori.fi)** · [Download](https://github.com/digiveljet/Puhu/releases/latest)
 
-[![Build](https://github.com/digiveljet/Puhe/actions/workflows/build.yml/badge.svg)](https://github.com/digiveljet/Puhe/actions/workflows/build.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple) ![Swift 6.2](https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white)
+[![Build](https://github.com/digiveljet/Puhu/actions/workflows/build.yml/badge.svg)](https://github.com/digiveljet/Puhu/actions/workflows/build.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple) ![Swift 6.2](https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white)
 
 <br>
 
 <img src="docs/images/overlay.png" width="420" alt="The recording overlay: a glowing particle orb above a dark chip that shows a 0:08 timer and an esc key">
 
-<sub><i>Puhe</i> is Finnish for "speech".</sub>
+<sub><i>Puhu</i> is Finnish for "speak".</sub>
 
 </div>
 
 ---
 
-## Why Puhe
+## Why Puhu
 
 - **Private by design**  
-  The speech model runs on your Mac. Puhe only goes online to download the model and, if you allow it, to check for updates.
+  The speech model runs on your Mac. Puhu only goes online to download the model and, if you allow it, to check for updates.
 - **Instant**  
   A sentence is ready in well under a tenth of a second on Apple silicon, on the Neural Engine.
 - **Text you don't have to fix**  
   "Um", "uh" and false starts are left out, a pause starts a new paragraph, and your own dictionary spells names and jargon your way.
 - **See it as you speak**  
-  Your words appear above the Dock while you talk, so you know Puhe understood you.
+  Your words appear above the Dock while you talk, so you know Puhu understood you.
 - **25 languages, detected automatically**  
   English, Finnish, Swedish, German, French, Spanish, Italian, Dutch, Polish, Portuguese, Ukrainian, Russian and 13 more European languages. No language switch.
 - **Works in every app**  
@@ -47,18 +47,18 @@ Speech recognition runs entirely on your Mac: no account, no cloud, no audio lea
 With [Homebrew](https://brew.sh):
 
 ```bash
-brew install --cask digiveljet/tap/puhe
+brew install --cask digiveljet/tap/puhu
 ```
 
 Or by hand:
 
-1. Download the latest `Puhe-<version>.dmg` from [Releases](https://github.com/digiveljet/Puhe/releases) and drag Puhe to Applications.
-2. Open Puhe. A short welcome screen asks for **microphone** and **Accessibility** access (**System & App Protection Override** on macOS 27.3 and later) and downloads the speech model (about 630 MB, once).
+1. Download the latest `Puhu-<version>.dmg` from [Releases](https://github.com/digiveljet/Puhu/releases) and drag Puhu to Applications.
+2. Open Puhu. A short welcome screen asks for **microphone** and **Accessibility** access (**System & App Protection Override** on macOS 27.3 and later) and downloads the speech model (about 630 MB, once).
 3. Hold **Fn** and speak. Let go, and the text is pasted or copied.
 
 Requires a Mac with Apple silicon (M1 or later) and macOS 14 or later.
 
-## Using Puhe
+## Using Puhu
 
 | Action | How |
 |---|---|
@@ -74,18 +74,18 @@ Requires a Mac with Apple silicon (M1 or later) and macOS 14 or later.
 A key chord such as Fn + ← or Right ⌘ + C never starts a recording, and very short taps are ignored.
 
 > [!TIP]
-> If Fn also opens the emoji picker or Apple Dictation, set **System Settings → Keyboard → Press Globe key to** "Do Nothing". Puhe's Settings window links you there.
+> If Fn also opens the emoji picker or Apple Dictation, set **System Settings → Keyboard → Press Globe key to** "Do Nothing". Puhu's Settings window links you there.
 
-See [FEATURES.md](FEATURES.md) for everything Puhe does.
+See [FEATURES.md](FEATURES.md) for everything Puhu does.
 
 ## Privacy
 
 - Audio is recorded to a temporary file and deleted as soon as it is transcribed.
 - Only the text is kept: your last 50 transcriptions, on your Mac, until you clear them from the menu. Your dictionary stays on your Mac too.
 - Microphone access is for hearing you. Accessibility access is for noticing the key in other apps and pasting for you. Nothing else.
-- Network access is used for two things only: downloading the model, and checking GitHub for a new version once a day if you allow it. An update check sends only Puhe's version number (and, like any web request, your IP address reaches GitHub), never audio or text.
+- Network access is used for two things only: downloading the model, and checking GitHub for a new version once a day if you allow it. An update check sends only Puhu's version number (and, like any web request, your IP address reaches GitHub), never audio or text.
 
-The model and your history live in `~/Library/Application Support/Puhe/`; preferences are in `com.digiveljet.puhe`. To remove Puhe completely, delete the app, that folder and `defaults delete com.digiveljet.puhe`.
+The model and your history live in `~/Library/Application Support/Puhu/`; preferences are in `com.digiveljet.puhu`. To remove Puhu completely, delete the app, that folder and `defaults delete com.digiveljet.puhu`.
 
 ## How it works
 
@@ -100,16 +100,16 @@ flowchart LR
     C2 --> H["Local history"]
 ```
 
-Puhe is a Swift/SwiftUI menu bar app. Speech recognition runs in-process with [FluidAudio](https://github.com/FluidInference/FluidAudio), which runs Moondream's Parakeet Ultra, a retrained version of NVIDIA's Parakeet TDT 0.6B v3, as Core ML on the Apple Neural Engine. There is no server and no helper process.
+Puhu is a Swift/SwiftUI menu bar app. Speech recognition runs in-process with [FluidAudio](https://github.com/FluidInference/FluidAudio), which runs Moondream's Parakeet Ultra, a retrained version of NVIDIA's Parakeet TDT 0.6B v3, as Core ML on the Apple Neural Engine. There is no server and no helper process.
 
 ## Build from source
 
 You need macOS 14+ and **Xcode 26** or later (Swift 6.2). Nothing else.
 
 ```bash
-git clone https://github.com/digiveljet/Puhe.git
-cd Puhe
-./build.sh && open build/Puhe.app
+git clone https://github.com/digiveljet/Puhu.git
+cd Puhu
+./build.sh && open build/Puhu.app
 ```
 
 | Command | What it does |
@@ -122,19 +122,19 @@ cd Puhe
 | `swift test` | Unit tests |
 
 > [!IMPORTANT]
-> macOS ties Accessibility permission to the app's signature. An ad-hoc dev build gets a new signature on each build, so you may need to remove Puhe from **System Settings → Privacy & Security → Accessibility** (**System & App Protection Override** on macOS 27.3 and later) and allow it again after rebuilding.
+> macOS ties Accessibility permission to the app's signature. An ad-hoc dev build gets a new signature on each build, so you may need to remove Puhu from **System Settings → Privacy & Security → Accessibility** (**System & App Protection Override** on macOS 27.3 and later) and allow it again after rebuilding.
 
 ### Project layout
 
 ```
-Puhe/
-├── Sources/Puhe/
-│   ├── PuheApp.swift           App entry, menu bar, global key monitors
+Puhu/
+├── Sources/Puhu/
+│   ├── PuhuApp.swift           App entry, menu bar, global key monitors
 │   ├── Models/                 App state, recording state machine, hotkey logic
 │   ├── Services/               Audio capture, speech engine, setup, overlay window
 │   ├── Views/                  SwiftUI: onboarding, settings, particle orb, theme
 │   └── Assets.xcassets/        App icon
-├── Tests/PuheTests/            Unit tests (hotkey state machine)
+├── Tests/PuhuTests/            Unit tests (hotkey state machine)
 ├── Resources/                  Info.plist, entitlements, 1024 px icon
 ├── scripts/                    App icon renderer
 ├── docs/images/                README images
@@ -149,7 +149,7 @@ Bug reports, fixes and ideas are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## Credits and licences
 
-- Puhe is released under the [MIT License](LICENSE). © 2026 Digiveljet Oy.
+- Puhu is released under the [MIT License](LICENSE). © 2026 Digiveljet Oy.
 - Speech model: [Moondream Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) (CC-BY-4.0), based on [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (CC-BY-4.0), via FluidInference's [Core ML conversion](https://huggingface.co/FluidInference/parakeet-ultra-coreml).
 - [FluidAudio](https://github.com/FluidInference/FluidAudio) (Apache-2.0) runs the model.
 - [Sparkle](https://sparkle-project.org) (MIT) installs updates.

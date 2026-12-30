@@ -3,12 +3,15 @@ import AppKit
 import Combine
 
 @main
-struct PuheApp: App {
+struct PuhuApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
-    @ObservedObject private var appState = AppState.shared
+    @ObservedObject private var appState: AppState
 
     init() {
+        // Before AppState reads the settings and the history.
+        FormerName.takeOver()
+        _appState = ObservedObject(wrappedValue: .shared)
         #if ALWAYS_ONBOARDING
         // ./build.sh --onboarding: forget "Done" on every launch to test the first-run flow.
         UserDefaults.standard.removeObject(forKey: OnboardingView.completedKey)
@@ -22,7 +25,7 @@ struct PuheApp: App {
             MenuBarLabel(appState: appState)
         }
 
-        Window("Puhe", id: "settings") {
+        Window("Puhu", id: "settings") {
             ContentView()
                 .environmentObject(appState)
         }
@@ -70,7 +73,7 @@ struct MenuBarMenu: View {
         Button("Check for Updates…") {
             updater.checkForUpdates()
         }
-        Button("Quit Puhe") {
+        Button("Quit Puhu") {
             NSApplication.shared.terminate(nil)
         }
         .keyboardShortcut("q", modifiers: .command)

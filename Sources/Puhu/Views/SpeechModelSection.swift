@@ -38,7 +38,7 @@ struct SpeechModelSection: View {
             Button("Remove", role: .destructive) { Task { await appState.removeModel() } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Puhe can't dictate until you download it again (about 630 MB).")
+            Text("Puhu can't dictate until you download it again (about 630 MB).")
         }
     }
 
@@ -46,13 +46,13 @@ struct SpeechModelSection: View {
     private var buttons: some View {
         if appState.isDownloadingModel {
             Button("Cancel") { appState.cancelModelDownload() }
-                .buttonStyle(.puhe)
+                .buttonStyle(.puhu)
         } else if installed == nil || installed == .current {
             Button(installed == nil ? "Download" : "Download Again") { appState.downloadModel() }
-                .buttonStyle(.puhe)
+                .buttonStyle(.puhu)
             if bytes > 0 {
                 Button("Remove") { confirmsRemoval = true }
-                    .buttonStyle(.puhe)
+                    .buttonStyle(.puhu)
                     .disabled(!appState.canRemoveModel)
             }
         }
@@ -62,7 +62,7 @@ struct SpeechModelSection: View {
         let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
         if appState.isDownloadingModel { return installed == nil ? "About 630 MB." : "About 630 MB. You can keep dictating." }
         if installed != nil { return "\(size) on this Mac." }
-        return bytes > 0 ? "Partly downloaded (\(size))." : "Not on this Mac. Puhe needs it to dictate."
+        return bytes > 0 ? "Partly downloaded (\(size))." : "Not on this Mac. Puhu needs it to dictate."
     }
 
     private var isFailed: Bool {
@@ -108,7 +108,7 @@ struct ModelDownloadStatus: View {
                     }
                     .frame(maxHeight: 96)
                     Button("Copy Details") { appState.copyToClipboard(details) }
-                        .buttonStyle(.puhe)
+                        .buttonStyle(.puhu)
                 }
                 .font(.system(size: 12))
                 .foregroundStyle(Theme.textSecondary)

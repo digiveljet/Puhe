@@ -9,7 +9,7 @@ final class AudioRecorderService: @unchecked Sendable {
     /// Called on the audio thread with the input level and its brightness, both 0...1.
     var onLevel: (@Sendable (Float, Float) -> Void)?
 
-    private let queue = DispatchQueue(label: "com.digiveljet.puhe.recorder", qos: .userInteractive)
+    private let queue = DispatchQueue(label: "com.digiveljet.puhu.recorder", qos: .userInteractive)
     /// Only touched on `queue`.
     private var ready: Microphone?
     private var running: Microphone?
@@ -237,7 +237,7 @@ private final class Microphone {
 
 /// One WAV file being written: 16 kHz mono 16-bit, what the speech model wants.
 private final class Recording {
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent("puhe_recording_\(UUID().uuidString).wav")
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("puhu_recording_\(UUID().uuidString).wav")
     let file: AVAudioFile
     private let converter: AVAudioConverter
 

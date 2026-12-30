@@ -1,11 +1,11 @@
 import FluidAudio
 import Foundation
 
-/// The speech models Puhe has shipped with. The raw value goes in the setup marker, which says what is installed.
+/// The speech models Puhu has shipped with. The raw value goes in the setup marker, which says what is installed.
 /// To change the model, add a case and make it `current`: existing installs then move to it in the background.
 enum SpeechModel: String, CaseIterable {
     case ultra = "fluidaudio-parakeet-ultra-1"
-    /// Puhe 2026.12.4 and earlier.
+    /// Puhu 2026.12.4 and earlier.
     case v3 = "fluidaudio-parakeet-v3-1"
 
     static let current = SpeechModel.ultra
@@ -27,9 +27,9 @@ enum SpeechModel: String, CaseIterable {
     }
 
     private static var engineDirectory: URL { AppState.appSupportURL.appendingPathComponent("engine") }
-    static var markerURL: URL { engineDirectory.appendingPathComponent(".puhe-setup-version") }
+    static var markerURL: URL { engineDirectory.appendingPathComponent(".puhu-setup-version") }
 
-    /// Application Support/Puhe/engine/<name>. Not `models/`, which older versions filled with the Python engine's files.
+    /// Application Support/Puhu/engine/<name>. Not `models/`, which older versions filled with the Python engine's files.
     var directory: URL {
         Self.engineDirectory.appendingPathComponent(AsrModels.defaultCacheDirectory(for: version).lastPathComponent)
     }

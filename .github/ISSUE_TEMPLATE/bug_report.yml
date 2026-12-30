@@ -26,13 +26,13 @@ body:
   - type: input
     id: version
     attributes:
-      label: Puhe version
-      description: Shown in Finder → Get Info on Puhe.app, or the commit you built from.
+      label: Puhu version
+      description: Shown in Finder → Get Info on Puhu.app, or the commit you built from.
   - type: textarea
     id: logs
     attributes:
       label: Logs or error details
       description: |
-        Settings shows error details you can copy. For engine logs, quit Puhe and run
-        `/Applications/Puhe.app/Contents/MacOS/Puhe` in Terminal.
+        Settings shows error details you can copy. For engine logs, quit Puhu and run
+        `/Applications/Puhu.app/Contents/MacOS/Puhu` in Terminal.
       render: text

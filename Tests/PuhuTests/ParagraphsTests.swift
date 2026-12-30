@@ -1,6 +1,6 @@
 import FluidAudio
 import XCTest
-@testable import Puhe
+@testable import Puhu
 
 final class ParagraphsTests: XCTestCase {
     /// Tokens as the model times them: each lasts until the next one, and a full stop comes just before the next word.

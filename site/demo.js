@@ -1,4 +1,4 @@
-// The app's particle orb (Sources/Puhe/Views/ParticleOrb.swift) on a canvas, and a scripted dictation whose text
+// The app's particle orb (Sources/Puhu/Views/ParticleOrb.swift) on a canvas, and a scripted dictation whose text
 // lands in the headline.
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);

@@ -1,6 +1,6 @@
 import Foundation
 
-/// A word or phrase Puhe should write exactly as the user typed it.
+/// A word or phrase Puhu should write exactly as the user typed it.
 struct DictionaryEntry: Identifiable, Codable, Equatable {
     var id = UUID()
     var written = ""

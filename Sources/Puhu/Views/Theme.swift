@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Puhe's dark, Linear-style palette. The windows always use dark appearance.
+/// Puhu's dark, Linear-style palette. The windows always use dark appearance.
 enum Theme {
     static let ground = Color(hex: 0x08090A)
     static let panel = Color(hex: 0x0F1011)
@@ -12,7 +12,7 @@ enum Theme {
     static let textSecondary = Color(hex: 0x8A8F98)
 
     /// Fills and the orb's light. Use `accentText` for violet text on dark.
-    static let accent = Color.puheAccent
+    static let accent = Color.puhuAccent
     static let accentText = Color(hex: 0xA99BFF)
 
     static let success = Color(hex: 0x4CB782)
@@ -112,15 +112,15 @@ struct KeyCap: View {
 }
 
 /// Compact Linear-style button: secondary by default, `.primary` for the one main action.
-struct PuheButtonStyle: ButtonStyle {
+struct PuhuButtonStyle: ButtonStyle {
     enum Kind { case primary, secondary }
     var kind: Kind = .secondary
 
     func makeBody(configuration: Configuration) -> some View {
-        PuheButton(configuration: configuration, kind: kind)
+        PuhuButton(configuration: configuration, kind: kind)
     }
 
-    private struct PuheButton: View {
+    private struct PuhuButton: View {
         let configuration: ButtonStyleConfiguration
         let kind: Kind
         @Environment(\.isEnabled) private var isEnabled
@@ -151,9 +151,9 @@ struct PuheButtonStyle: ButtonStyle {
     }
 }
 
-extension ButtonStyle where Self == PuheButtonStyle {
-    static var puhe: PuheButtonStyle { PuheButtonStyle() }
-    static var puhePrimary: PuheButtonStyle { PuheButtonStyle(kind: .primary) }
+extension ButtonStyle where Self == PuhuButtonStyle {
+    static var puhu: PuhuButtonStyle { PuhuButtonStyle() }
+    static var puhuPrimary: PuhuButtonStyle { PuhuButtonStyle(kind: .primary) }
 }
 
 /// Pop-up choice drawn at panel level: a quiet field with the current value, the native menu on click.
@@ -187,7 +187,7 @@ struct MenuField<Value: Hashable>: View {
 }
 
 /// One-line text field in the same quiet box as `MenuField`, with a violet border while editing.
-struct PuheTextField: View {
+struct PuhuTextField: View {
     let title: String
     let prompt: String
     @Binding var text: String
